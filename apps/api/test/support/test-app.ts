@@ -29,6 +29,9 @@ function useTestEnvironment(databaseUrl: string, extra: Record<string, string>):
     API_PORT: '3299',
     // Whoever claims the install. Set outright, because an empty value would let the developer's own .env decide.
     INITIAL_ADMIN_EMAIL: 'alice@alpha.test',
+    // No analytics service, so a test never reports a sign-up anywhere.
+    GEOLYTICS_INGEST_URL: '',
+    GEOLYTICS_INGEST_TOKEN: '',
     SMTP_HOST: '',
     SMTP_FROM: '',
     GOOGLE_CLIENT_ID: '',

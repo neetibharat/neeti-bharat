@@ -86,6 +86,12 @@ const envSchema = z
     OPEN_SIGNUP: z.preprocess((v) => (v === '' ? undefined : v), z.stringbool().default(false)),
     // The most organisations one account may administer. Stops one person filling the install with empty ones.
     MAX_ORGANIZATIONS_PER_USER: z.coerce.number().int().positive().default(5),
+    // Where sign-ups are reported, so ad spend can be set against them. Both or neither; off when empty.
+    GEOLYTICS_INGEST_URL: z.preprocess((v) => (v === '' ? undefined : v), z.url().optional()),
+    GEOLYTICS_INGEST_TOKEN: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.string().min(8).optional(),
+    ),
     ...smtpFields,
     ...oauthFields,
     ...storageFields,
@@ -100,6 +106,10 @@ const envSchema = z
     message:
       'INITIAL_ADMIN_EMAIL is required in production, so only that person can claim a new install',
     path: ['INITIAL_ADMIN_EMAIL'],
+  })
+  .refine((env) => Boolean(env.GEOLYTICS_INGEST_URL) === Boolean(env.GEOLYTICS_INGEST_TOKEN), {
+    message: 'Set both GEOLYTICS_INGEST_URL and GEOLYTICS_INGEST_TOKEN, or neither',
+    path: ['GEOLYTICS_INGEST_URL'],
   })
   .refine((env) => Boolean(env.GOOGLE_CLIENT_ID) === Boolean(env.GOOGLE_CLIENT_SECRET), {
     message: 'Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither',
