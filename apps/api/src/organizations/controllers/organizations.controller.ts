@@ -30,7 +30,10 @@ export class OrganizationsController {
   @Post('current/onboarding')
   @HttpCode(204)
   @Roles(['admin'])
-  @ApiOperation({ summary: 'End the set-up of the organisation, finished or skipped (admin only)' })
+  @ApiOperation({
+    summary:
+      'End the set-up of the organisation. Refused until the readiness check has been taken (admin only)',
+  })
   completeOnboarding(@Session() { user }: UserSession): Promise<void> {
     return this.service.completeOnboarding(actorOf(user));
   }

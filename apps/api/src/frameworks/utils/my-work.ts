@@ -1,7 +1,6 @@
 import {
   isBoardPending,
   proofDue,
-  proofStatus,
   reviewDueAt,
   type BreachStep,
   type JobRole,
@@ -12,7 +11,7 @@ import {
   type PolicyStatus,
 } from '@neeti-bharat/shared';
 import { iso, lastProvided } from './dates';
-import { defaultOwnerFor, type ControlRow, type PolicyBriefs } from './checklist-view';
+import { defaultOwnerFor, statusOf, type ControlRow, type PolicyBriefs } from './checklist-view';
 
 /** The little of a policy that decides whether it is work for someone. */
 export interface WorkPolicy {
@@ -111,8 +110,7 @@ function proofWork(input: MyWorkInput): MyWorkItem[] {
     return control.proofRequirements.flatMap((requirement) => {
       const collector = requirement.assignee ? requirement.assignee.id === input.personId : mine;
       const last = lastProvided(requirement.evidence);
-      if (!collector || proofStatus(last, requirement.frequency, input.now) === 'provided')
-        return [];
+      if (!collector || statusOf(requirement, input.now) === 'provided') return [];
       const due = proofDue(last, requirement.frequency, requirement.dueDate, input.now);
       return [
         {

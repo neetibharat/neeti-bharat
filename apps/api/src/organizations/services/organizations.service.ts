@@ -1,8 +1,11 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { OrganizationListResponse } from '@neeti-bharat/shared';
 import { ActivityService, type ActivityActor } from '../../activity/services/activity.service';
 import { AppException } from '../../core/common/app.exception';
+import type { Env } from '../../core/config/env.validation';
 import { currentOrganizationId } from '../../core/org/org-context';
+import { ReadinessRepository } from '../../readiness/repositories/readiness.repository';
 import { MembershipRepository } from '../repositories/membership.repository';
 import { OrganizationRepository } from '../repositories/organization.repository';
 
@@ -12,7 +15,17 @@ export class OrganizationsService {
     private readonly memberships: MembershipRepository,
     private readonly organizations: OrganizationRepository,
     private readonly activity: ActivityService,
+    private readonly config: ConfigService<Env, true>,
+    private readonly readiness: ReadinessRepository,
   ) {}
+
+  /** Refuses another organisation to someone who already runs as many as `MAX_ORGANIZATIONS_PER_USER` allows. */
+  async assertMayCreate(userId: string): Promise<void> {
+    const limit = this.config.get('MAX_ORGANIZATIONS_PER_USER', { infer: true });
+    if ((await this.memberships.countAdminOf(userId)) >= limit) {
+      throw new AppException('ORGANIZATION_LIMIT', HttpStatus.CONFLICT, { limit });
+    }
+  }
 
   /** The organisations a person can open, with their role in each. */
   async listFor(userId: string): Promise<OrganizationListResponse> {
@@ -46,9 +59,18 @@ export class OrganizationsService {
     await this.organizations.close(organizationId, new Date());
   }
 
-  /** Ends the set-up that follows creating an organisation, whether it was finished or skipped. */
+  /**
+   * Ends the set-up that follows creating an organisation. It cannot be skipped: the readiness check must have been
+   * taken. Asking again once set-up is over changes nothing, even for an organisation that never took the check.
+   */
   async completeOnboarding(actor: ActivityActor): Promise<void> {
     const organizationId = currentOrganizationId();
+    if (
+      !(await this.organizations.isOnboarded(organizationId)) &&
+      !(await this.readiness.exists())
+    ) {
+      throw new AppException('ONBOARDING_INCOMPLETE', HttpStatus.CONFLICT);
+    }
     if (!(await this.organizations.markOnboarded(organizationId, new Date()))) return;
     await this.activity.record({
       actor,

@@ -5,6 +5,7 @@ import {
   EVIDENCE_FILE_MAX_BYTES,
   EVIDENCE_FILE_NAME_MAX_LENGTH,
   EVIDENCE_NOTE_MAX_LENGTH,
+  EVIDENCE_STATUSES,
   EVIDENCE_TITLE_MAX_LENGTH,
   EVIDENCE_URL_MAX_LENGTH,
 } from '@neeti-bharat/shared';
@@ -18,10 +19,17 @@ const proofRequirementId = id(
 ).optional();
 const title = z.string().trim().min(1).max(EVIDENCE_TITLE_MAX_LENGTH);
 
+const status = z
+  .enum(EVIDENCE_STATUSES)
+  .optional()
+  .describe(
+    'Leave out for final proof. Use draft for anything unfinished or edited: a draft does not count as proof until a person marks it final.',
+  );
+
 const HANDED_OVER =
   'Attach only what the person gave you. Never write a note that claims something happened that they did not tell you.';
 
-async function readUpload(path: string): Promise<{ blob: Blob; name: string }> {
+export async function readUpload(path: string): Promise<{ blob: Blob; name: string }> {
   const extension = extname(path).slice(1).toLowerCase();
   if (!(EVIDENCE_FILE_EXTENSIONS as readonly string[]).includes(extension)) {
     throw new Error(
@@ -47,6 +55,7 @@ export const evidenceTools = [
       title,
       url: z.url({ protocol: /^https?$/ }).max(EVIDENCE_URL_MAX_LENGTH),
       proofRequirementId,
+      status,
     },
     run: ({ controlId: target, ...body }, api) =>
       api.post(`/controls/${target}/evidence`, { kind: 'link', ...body }),
@@ -61,6 +70,7 @@ export const evidenceTools = [
       title,
       note: z.string().trim().min(1).max(EVIDENCE_NOTE_MAX_LENGTH),
       proofRequirementId,
+      status,
     },
     run: ({ controlId: target, ...body }, api) =>
       api.post(`/controls/${target}/evidence`, { kind: 'note', ...body }),
@@ -70,9 +80,15 @@ export const evidenceTools = [
     title: 'Attach a file as proof',
     description: `Uploads a file from this computer as proof on a control. Give the full path to the file. Up to 25 MB. ${HANDED_OVER}`,
     kind: 'change',
-    input: { controlId, filePath: z.string().min(1), title: title.optional(), proofRequirementId },
+    input: {
+      controlId,
+      filePath: z.string().min(1),
+      title: title.optional(),
+      proofRequirementId,
+      status,
+    },
     run: async (
-      { controlId: target, filePath, title: name, proofRequirementId: requirement },
+      { controlId: target, filePath, title: name, proofRequirementId: requirement, status: state },
       api,
     ) => {
       const { blob, name: fileName } = await readUpload(filePath);
@@ -80,6 +96,7 @@ export const evidenceTools = [
       form.set('file', blob, fileName);
       if (name) form.set('title', name);
       if (requirement) form.set('proofRequirementId', requirement);
+      if (state) form.set('status', state);
       return api.upload(`/controls/${target}/evidence/files`, form);
     },
   }),

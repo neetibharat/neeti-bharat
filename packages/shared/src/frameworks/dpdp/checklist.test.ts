@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { computeControlStatus, type ProofTally } from './checklist.js';
 
-const proof = (required: number, provided: number, attached = provided): ProofTally => ({
+const proof = (
+  required: number,
+  provided: number,
+  attached = provided,
+  drafts = 0,
+): ProofTally => ({
   required,
   provided,
   attached,
+  drafts,
 });
 const none = proof(0, 0);
 
@@ -19,6 +25,12 @@ describe('computeControlStatus', () => {
     expect(computeControlStatus(['in_review'], none)).toBe('in_progress');
     expect(computeControlStatus(['approved', 'draft'], none)).toBe('in_progress');
     expect(computeControlStatus(['draft'], proof(0, 0, 1))).toBe('in_progress');
+  });
+
+  it('is in progress once a draft of the proof is uploaded, but is never done on a draft alone', () => {
+    expect(computeControlStatus(['draft'], proof(1, 0, 0, 1))).toBe('in_progress');
+    expect(computeControlStatus(['approved'], proof(1, 0, 0, 1))).toBe('in_progress');
+    expect(computeControlStatus(['approved'], proof(0, 0, 0, 0))).toBe('in_progress');
   });
 
   it('stays in progress when every policy is approved but the proof is not in', () => {

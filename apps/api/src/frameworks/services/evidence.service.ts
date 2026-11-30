@@ -12,7 +12,11 @@ import { activeOrNotFound } from '../../core/common/active';
 import { AppException } from '../../core/common/app.exception';
 import { currentOrganizationId } from '../../core/org/org-context';
 import { FileStorage } from '../../core/storage/file-storage';
-import type { AddEvidenceFileInput, AddEvidenceInput } from '../dto/evidence.dto';
+import type {
+  AddEvidenceFileInput,
+  AddEvidenceInput,
+  SetEvidenceStatusInput,
+} from '../dto/evidence.dto';
 import { ControlRepository, type ControlWithLinks } from '../repositories/control.repository';
 import { EvidenceRepository } from '../repositories/evidence.repository';
 import { ProofRequirementRepository } from '../repositories/proof-requirement.repository';
@@ -70,6 +74,7 @@ export class EvidenceService {
       controlId,
       proofRequirementId: input.proofRequirementId ?? null,
       kind: input.kind,
+      status: input.status ?? 'final',
       title: input.title,
       url: input.kind === 'link' ? input.url : null,
       note: input.kind === 'note' ? input.note : null,
@@ -135,6 +140,26 @@ export class EvidenceService {
     return { url, expiresAt };
   }
 
+  /** Marks proof as a draft or as final. Only final proof counts, so a control can stop or start being done. */
+  async setStatus(
+    controlId: string,
+    evidenceId: string,
+    input: SetEvidenceStatusInput,
+    actor: ActivityActor,
+  ): Promise<EvidenceResponse> {
+    const control = await this.active(controlId);
+    const row = await this.evidence.findOne(evidenceId, controlId);
+    if (!row) throw new AppException('NOT_FOUND', HttpStatus.NOT_FOUND);
+    if (row.status === input.status) return view(row);
+    const saved = await this.evidence.setStatus(evidenceId, input.status);
+    await this.activity.record({
+      actor,
+      action: 'EVIDENCE_STATUS_CHANGED',
+      ...aboutControl(control, { proof: loggedTitle(row), status: input.status }),
+    });
+    return view(saved);
+  }
+
   /** Removes a piece of proof. A control that no longer has all it needs stops being done on its own. */
   async remove(controlId: string, evidenceId: string, actor: ActivityActor): Promise<void> {
     const control = await this.active(controlId);
@@ -161,6 +186,7 @@ export class EvidenceService {
       controlId: control.id,
       proofRequirementId: input.proofRequirementId ?? null,
       kind: 'file',
+      status: input.status ?? 'final',
       title,
       url: null,
       note: null,

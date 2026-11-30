@@ -4,44 +4,110 @@ import { IconDownload, IconFile, IconLink, IconNote, IconTrash } from '@tabler/i
 import type { EvidenceResponse } from '@neeti-bharat/shared';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Alert } from '@/components/base/alert/alert';
-import { useCan } from '@/components/providers/user-provider';
+import { Badge } from '@/components/base/badge/badge';
 import { Button } from '@/components/base/button/button';
 import { ConfirmDialog } from '@/components/base/confirm-dialog/confirm-dialog';
-import { useDownloadEvidenceMutation, useRemoveEvidenceMutation } from '@/lib/api/evidence-api';
+import { Tooltip } from '@/components/base/tooltip/tooltip';
+import { useCan } from '@/components/providers/user-provider';
+import {
+  useDownloadEvidenceMutation,
+  useRemoveEvidenceMutation,
+  useSetEvidenceStatusMutation,
+} from '@/lib/api/evidence-api';
 import { formatFileSize } from '@/lib/file-size';
 import { useErrorMessage } from '@/lib/hooks/use-error-message';
+import { fileExtension } from '@/lib/proof-file';
+import { cx } from '@/lib/utils/cx';
 
 const KIND_ICONS = { link: IconLink, note: IconNote, file: IconFile } as const;
 
-/** One piece of proof: what it is, who added it and when, and for those who can edit, a way to remove it. */
+/** One piece of proof: what it is, who added it and when, and for those who can edit, ways to change or remove it. */
 export function EvidenceRow(props: { controlId: string; item: EvidenceResponse }) {
+  const { controlId, item } = props;
   const { canEdit } = useCan();
-  const t = useTranslations('frameworks.evidence');
-  const format = useFormatter();
-  const { item } = props;
-  const date = format.dateTime(new Date(item.createdAt), { dateStyle: 'medium' });
   const KindIcon = KIND_ICONS[item.kind];
-  const download = useDownload(props.controlId, item);
+  const download = useDownload(controlId, item);
 
   return (
-    <li className="flex items-start gap-3 p-3">
+    <li
+      className={cx(
+        'flex flex-wrap items-start gap-x-3 gap-y-2 p-3',
+        item.status === 'draft' && 'bg-brand-soft/40',
+      )}
+    >
       <KindIcon className="mt-0.5 size-4 shrink-0 text-fg-subtle" />
-      <div className="min-w-0 flex-1">
-        <p className="text-body font-medium text-fg">{item.title}</p>
-        {item.url && <ExternalLink url={item.url} />}
-        {item.kind === 'file' && <FileDetails item={item} error={download.error} />}
-        {item.note && (
-          <p className="mt-0.5 text-label whitespace-pre-wrap text-fg-muted">{item.note}</p>
-        )}
-        <p className="mt-1 text-caption text-fg-subtle">
-          {t('addedBy', { name: item.addedByName, date })}
-        </p>
-      </div>
+      <RowText item={item} error={download.error} />
       <div className="flex shrink-0 items-center gap-1">
+        {canEdit && <ToggleDraft controlId={controlId} item={item} />}
         {item.kind === 'file' && <DownloadButton download={download} />}
-        {canEdit && <RemoveEvidence controlId={props.controlId} item={item} />}
+        {canEdit && <RemoveEvidence controlId={controlId} item={item} />}
       </div>
     </li>
+  );
+}
+
+/** The title, then one quiet line: draft or not, what the file is, and who added it and when. */
+function RowText({
+  item,
+  error,
+}: {
+  item: EvidenceResponse;
+  error: ReturnType<typeof useDownload>['error'];
+}) {
+  const t = useTranslations('frameworks.evidence');
+  const format = useFormatter();
+  const errorMessage = useErrorMessage();
+  const date = format.dateTime(new Date(item.createdAt), { dateStyle: 'medium' });
+
+  return (
+    <div className="min-w-0 flex-1 basis-64">
+      <p className="text-body font-medium wrap-anywhere text-fg">{item.title}</p>
+      {item.url && <ExternalLink url={item.url} />}
+      {item.note && (
+        <p className="mt-0.5 text-label whitespace-pre-wrap text-fg-muted">{item.note}</p>
+      )}
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-caption text-fg-subtle">
+        {item.status === 'draft' && <Badge color="brand">{t('status.draft')}</Badge>}
+        {item.kind === 'file' && <span>{fileMeta(item, t)}</span>}
+        <span>{t('addedBy', { name: item.addedByName, date })}</span>
+      </div>
+      {error ? (
+        <div className="mt-2">
+          <Alert tone="error">{errorMessage(error)}</Alert>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** "DOCX · 27 KB". The file's name is added only when it is not already the title. */
+function fileMeta(
+  item: EvidenceResponse,
+  t: (key: 'fileKind' | 'fileMeta', values: Record<string, string>) => string,
+): string {
+  const size = formatFileSize(item.fileSize ?? 0);
+  const name = item.fileName ?? '';
+  if (name === item.title) return t('fileKind', { type: fileExtension(name), size });
+  return t('fileMeta', { name, size });
+}
+
+/** Marks a draft as final, or final proof as a draft again. Only final proof counts. */
+function ToggleDraft({ controlId, item }: { controlId: string; item: EvidenceResponse }) {
+  const t = useTranslations('frameworks.evidence');
+  const [setStatus, { isLoading }] = useSetEvidenceStatusMutation();
+  const isDraft = item.status === 'draft';
+
+  return (
+    <Button
+      color={isDraft ? 'secondary' : 'tertiary'}
+      size="sm"
+      isLoading={isLoading}
+      onPress={() =>
+        setStatus({ controlId, evidenceId: item.id, status: isDraft ? 'final' : 'draft' })
+      }
+    >
+      {t(isDraft ? 'markFinal' : 'markDraft')}
+    </Button>
   );
 }
 
@@ -53,13 +119,15 @@ function RemoveEvidence({ controlId, item }: { controlId: string; item: Evidence
   return (
     <ConfirmDialog
       trigger={
-        <Button
-          color="tertiary"
-          size="sm"
-          isIconOnly
-          iconLeading={IconTrash}
-          aria-label={t('remove')}
-        />
+        <Tooltip label={t('remove')}>
+          <Button
+            color="tertiary"
+            size="sm"
+            isIconOnly
+            iconLeading={IconTrash}
+            aria-label={t('remove')}
+          />
+        </Tooltip>
       }
       title={t('removeTitle', { title: item.title })}
       description={t('removeBody')}
@@ -96,40 +164,21 @@ function useDownload(controlId: string, item: EvidenceResponse) {
   return { run, isLoading, error };
 }
 
-/** The download button, with the other actions on the right of the row. */
+/** The download icon, between the other actions on the right of the row. */
 function DownloadButton({ download }: { download: ReturnType<typeof useDownload> }) {
   const t = useTranslations('frameworks.evidence');
 
   return (
-    <Button
-      color="tertiary"
-      size="sm"
-      iconLeading={IconDownload}
-      isLoading={download.isLoading}
-      onPress={download.run}
-    >
-      {t('download')}
-    </Button>
-  );
-}
-
-/** A file's name and size, and why it could not be downloaded when it could not. */
-function FileDetails({
-  item,
-  error,
-}: {
-  item: EvidenceResponse;
-  error: ReturnType<typeof useDownload>['error'];
-}) {
-  const t = useTranslations('frameworks.evidence');
-  const errorMessage = useErrorMessage();
-
-  return (
-    <div className="mt-0.5 flex flex-col gap-1">
-      <p className="truncate text-label text-fg-muted">
-        {t('fileMeta', { name: item.fileName ?? '', size: formatFileSize(item.fileSize ?? 0) })}
-      </p>
-      {error ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
-    </div>
+    <Tooltip label={t('download')}>
+      <Button
+        color="tertiary"
+        size="sm"
+        isIconOnly
+        iconLeading={IconDownload}
+        aria-label={t('download')}
+        isLoading={download.isLoading}
+        onPress={download.run}
+      />
+    </Tooltip>
   );
 }

@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { orgOwned } from '../../core/org/keys';
 import { PrismaService } from '../../core/prisma/prisma.service';
-import type { Evidence, EvidenceKind } from '../../generated/prisma/client';
+import type { Evidence, EvidenceKind, EvidenceStatus } from '../../generated/prisma/client';
 
 export interface NewEvidence {
   controlId: string;
   proofRequirementId: string | null;
   kind: EvidenceKind;
+  status: EvidenceStatus;
   title: string;
   url: string | null;
   note: string | null;
@@ -52,6 +53,10 @@ export class EvidenceRepository {
       fileSha256: file.sha256,
     };
     return this.prisma.db.evidence.create({ data: { ...data, ...fileColumns, ...orgOwned() } });
+  }
+
+  setStatus(id: string, status: EvidenceStatus): Promise<Evidence> {
+    return this.prisma.db.evidence.update({ where: { id }, data: { status } });
   }
 
   delete(id: string): Promise<Evidence> {

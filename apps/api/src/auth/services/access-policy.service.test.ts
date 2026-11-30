@@ -11,9 +11,10 @@ interface Setup {
   existing?: boolean;
   invited?: boolean;
   owner?: string;
+  openSignup?: boolean;
 }
 
-function build({ userCount, existing, invited, owner }: Setup) {
+function build({ userCount, existing, invited, owner, openSignup }: Setup) {
   const users = {
     countAll: vi.fn().mockResolvedValue(userCount),
     findAnywhere: vi.fn().mockResolvedValue(existing ? { id: 'u', email: 'x' } : null),
@@ -28,7 +29,7 @@ function build({ userCount, existing, invited, owner }: Setup) {
     join: vi.fn().mockResolvedValue(undefined),
   } as unknown as InvitedMembersService;
   const config = {
-    get: () => owner,
+    get: (key: string) => (key === 'OPEN_SIGNUP' ? (openSignup ?? false) : owner),
   } as unknown as ConfigService<Env, true>;
   return { service: new AccessPolicyService(users, invitations, members, config), members };
 }
@@ -58,6 +59,18 @@ describe('AccessPolicyService.decide', () => {
   it('turns away someone with no account and no invitation', async () => {
     const { service } = build({ userCount: 3 });
     expect(await service.decide('stranger@x.in')).toEqual({ allowed: false });
+  });
+});
+
+describe('AccessPolicyService.decide with open sign-up', () => {
+  it('lets a stranger in when open sign-up is on', async () => {
+    const { service } = build({ userCount: 3, openSignup: true });
+    expect(await service.decide('stranger@x.in')).toEqual({ allowed: true });
+  });
+
+  it('lets a stranger in on a new install, whatever INITIAL_ADMIN_EMAIL says', async () => {
+    const { service } = build({ userCount: 0, owner: 'owner@company.in', openSignup: true });
+    expect(await service.decide('stranger@x.in')).toEqual({ allowed: true });
   });
 });
 

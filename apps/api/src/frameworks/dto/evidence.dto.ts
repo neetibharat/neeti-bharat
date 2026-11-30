@@ -1,9 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   EVIDENCE_NOTE_MAX_LENGTH,
+  EVIDENCE_STATUSES,
   EVIDENCE_TITLE_MAX_LENGTH,
   EVIDENCE_URL_MAX_LENGTH,
   type AddEvidenceRequest,
+  type SetEvidenceStatusRequest,
 } from '@neeti-bharat/shared';
 import { z } from 'zod';
 
@@ -22,7 +24,12 @@ const webAddress = z
     }
   });
 
-const forRequirement = { proofRequirementId: z.string().min(1).optional() };
+const status = z.enum(EVIDENCE_STATUSES);
+
+const forRequirement = {
+  proofRequirementId: z.string().min(1).optional(),
+  status: status.optional(),
+};
 
 /** A form field left empty counts as not sent. */
 const blankAsMissing = <T extends z.ZodType>(schema: T) =>
@@ -44,9 +51,16 @@ export type AddEvidenceInput = z.output<typeof addEvidenceSchema>;
 export const addEvidenceFileSchema = z.object({
   title: blankAsMissing(title),
   proofRequirementId: blankAsMissing(z.string().min(1)),
+  status: blankAsMissing(status),
 });
 
 export type AddEvidenceFileInput = z.output<typeof addEvidenceFileSchema>;
+
+export const setEvidenceStatusSchema = z.object({
+  status,
+}) satisfies z.ZodType<SetEvidenceStatusRequest>;
+
+export type SetEvidenceStatusInput = z.output<typeof setEvidenceStatusSchema>;
 
 // Swagger reads the request shape from this class; validation uses the schema above.
 export class AddEvidenceDto {
@@ -66,6 +80,14 @@ export class AddEvidenceDto {
     description: 'The proof requirement this is for. Leave out for general proof.',
   })
   proofRequirementId?: string;
+
+  @ApiPropertyOptional({ enum: EVIDENCE_STATUSES, description: 'Final unless it says draft' })
+  status?: string;
+}
+
+export class SetEvidenceStatusDto {
+  @ApiProperty({ enum: EVIDENCE_STATUSES })
+  status!: string;
 }
 
 export class AddEvidenceFileDto {
@@ -82,4 +104,7 @@ export class AddEvidenceFileDto {
     description: 'The proof requirement this is for. Leave out for general proof.',
   })
   proofRequirementId?: string;
+
+  @ApiPropertyOptional({ enum: EVIDENCE_STATUSES, description: 'Final unless it says draft' })
+  status?: string;
 }

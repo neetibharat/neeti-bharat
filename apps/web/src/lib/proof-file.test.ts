@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { checkProofFile, listAllowedTypes, pickerTypes } from './proof-file';
+import {
+  checkProofFile,
+  fileExtension,
+  listAllowedTypes,
+  looksLikeDraft,
+  pickerTypes,
+} from './proof-file';
 
 const rules = { maxBytes: 1000, allowedTypes: ['pdf', 'png', 'txt'] };
 
@@ -28,5 +34,26 @@ describe('type lists', () => {
   it('reads as capitals for people and with dots for the file picker', () => {
     expect(listAllowedTypes(['pdf', 'png'])).toBe('PDF, PNG');
     expect(pickerTypes(['pdf', 'png'])).toEqual(['.pdf', '.png']);
+  });
+});
+
+describe('fileExtension', () => {
+  it('is what follows the last dot, or nothing', () => {
+    expect(fileExtension('Consent.v1.0.docx')).toBe('docx');
+    expect(fileExtension('README')).toBe('');
+    expect(fileExtension('.hidden')).toBe('');
+  });
+});
+
+describe('looksLikeDraft', () => {
+  it('spots a file named as a draft, in any case and beside any separator', () => {
+    expect(looksLikeDraft('RQ02_Consent_records_Techdome_v1.0_draft.docx')).toBe(true);
+    expect(looksLikeDraft('Draft policy.pdf')).toBe(true);
+    expect(looksLikeDraft('plan-DRAFT-2.docx')).toBe(true);
+  });
+
+  it('leaves alone a name that only contains the letters', () => {
+    expect(looksLikeDraft('drafting_notes.pdf')).toBe(false);
+    expect(looksLikeDraft('Consent_records_final.docx')).toBe(false);
   });
 });

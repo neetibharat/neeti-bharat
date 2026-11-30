@@ -40,7 +40,7 @@ export function Modal(props: ModalProps) {
             {({ close }) => (
               <>
                 <header className="shrink-0 px-6 pt-6 pb-4">
-                  <Heading slot="title" className="text-title font-semibold text-fg">
+                  <Heading slot="title" className="text-title font-semibold wrap-anywhere text-fg">
                     {title}
                   </Heading>
                   {description && <p className="mt-1 text-body text-fg-muted">{description}</p>}

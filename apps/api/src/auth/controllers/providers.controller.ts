@@ -12,11 +12,14 @@ export class ProvidersController {
 
   @Get()
   @AllowAnonymous()
-  @ApiOperation({ summary: 'Which sign-in methods besides the email link are on' })
+  @ApiOperation({
+    summary: 'Which sign-in methods besides the email link are on, and whether sign-up is open',
+  })
   providers(): AuthProvidersResponse {
     return {
       google: Boolean(this.config.get('GOOGLE_CLIENT_ID', { infer: true })),
       microsoft: Boolean(this.config.get('MICROSOFT_CLIENT_ID', { infer: true })),
+      openSignup: this.config.get('OPEN_SIGNUP', { infer: true }),
     };
   }
 }

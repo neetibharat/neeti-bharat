@@ -2,10 +2,11 @@ import {
   ORGANISATION_RULE_ID,
   computeControlStatus,
   proofDue,
-  proofStatus,
+  requirementStatus,
   ruleApplies,
   type ProofFrequency,
   type ProofItemResponse,
+  type ProofStatus,
   type ProofTally,
   type PolicyStatus,
   type ControlResponse,
@@ -29,19 +30,32 @@ export interface ControlRow {
   assignee: { id: string; name: string } | null;
   reviewDate: Date | null;
   policies: { policyId: string }[];
+  /** Final proof attached to the control. */
   _count: { evidence: number };
   proofRequirements: ProofRequirementRow[];
 }
 
-/** A thing a control needs proof of, with when proof was last given. */
+/** A thing a control needs proof of, with when final proof was last given and how many drafts there are. */
 export interface ProofRequirementRow {
   id: string;
   title: string;
   frequency: ProofFrequency;
   dueDate: Date | null;
   assignee: { id: string; name: string } | null;
+  /** Final proof, newest first. */
   evidence: { createdAt: Date }[];
+  /** `evidence` here counts the drafts. */
+  _count: { evidence: number };
 }
+
+/** Where a requirement stands, counting drafts. */
+export const statusOf = (requirement: ProofRequirementRow, now: Date): ProofStatus =>
+  requirementStatus(
+    lastProvided(requirement.evidence),
+    requirement._count.evidence,
+    requirement.frequency,
+    now,
+  );
 
 /** The little a control needs to know about a policy that covers it. */
 export interface PolicyBrief {
@@ -65,14 +79,12 @@ export function defaultOwnerFor(control: ControlRow, policies: PolicyBriefs): Jo
 
 /** How much proof a control needs, how much of that is in and still good, and how much is attached. */
 export function tallyProof(control: ControlRow, now: Date): ProofTally {
-  const provided = control.proofRequirements.filter(
-    (requirement) =>
-      proofStatus(lastProvided(requirement.evidence), requirement.frequency, now) === 'provided',
-  );
+  const statuses = control.proofRequirements.map((requirement) => statusOf(requirement, now));
   return {
     required: control.proofRequirements.length,
-    provided: provided.length,
+    provided: statuses.filter((status) => status === 'provided').length,
     attached: control._count.evidence,
+    drafts: statuses.filter((status) => status === 'draft').length,
   };
 }
 
@@ -167,7 +179,7 @@ function proofItem(
     id: requirement.id,
     title: requirement.title,
     frequency: requirement.frequency,
-    status: proofStatus(last, requirement.frequency, now),
+    status: statusOf(requirement, now),
     assigneeId: requirement.assignee ? requirement.assignee.id : null,
     assigneeName: requirement.assignee ? requirement.assignee.name : null,
     dueOn: iso(due.dueOn),

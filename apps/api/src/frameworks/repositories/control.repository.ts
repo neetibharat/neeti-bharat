@@ -9,8 +9,9 @@ import { nextSortOrder } from '../utils/sort-order';
 export type ControlWithLinks = Control & {
   policies: { policyId: string; position: number }[];
   assignee: { id: string; name: string } | null;
+  /** Final proof only: a draft does not count. */
   _count: { evidence: number };
-  /** The requirements that have not been archived, each with its newest proof. */
+  /** The requirements that have not been archived, each with its newest final proof and how many drafts it has. */
   proofRequirements: {
     id: string;
     title: string;
@@ -18,6 +19,8 @@ export type ControlWithLinks = Control & {
     dueDate: Date | null;
     assignee: { id: string; name: string } | null;
     evidence: { createdAt: Date }[];
+    /** `evidence` here is the count of drafts. */
+    _count: { evidence: number };
   }[];
 };
 
@@ -44,7 +47,7 @@ export interface NewControl extends ControlDetails {
 const WITH_LINKS = {
   policies: { select: { policyId: true, position: true }, orderBy: { position: 'asc' } },
   assignee: { select: { id: true, name: true } },
-  _count: { select: { evidence: true } },
+  _count: { select: { evidence: { where: { status: 'final' } } } },
   proofRequirements: {
     where: { archivedAt: null },
     select: {
@@ -53,7 +56,13 @@ const WITH_LINKS = {
       frequency: true,
       dueDate: true,
       assignee: { select: { id: true, name: true } },
-      evidence: { select: { createdAt: true }, orderBy: { createdAt: 'desc' }, take: 1 },
+      evidence: {
+        where: { status: 'final' },
+        select: { createdAt: true },
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+      },
+      _count: { select: { evidence: { where: { status: 'draft' } } } },
     },
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
   },

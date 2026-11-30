@@ -4,6 +4,10 @@ import type { ControlPolicyResponse, ControlStatus } from './checklist.js';
 export const EVIDENCE_KINDS = ['link', 'note', 'file'] as const;
 export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 
+/** Whether a piece of proof is still being worked on. Only final proof counts; a draft is kept so others can finish it. */
+export const EVIDENCE_STATUSES = ['draft', 'final'] as const;
+export type EvidenceStatus = (typeof EVIDENCE_STATUSES)[number];
+
 export const EVIDENCE_TITLE_MAX_LENGTH = 120;
 export const EVIDENCE_NOTE_MAX_LENGTH = 2000;
 export const EVIDENCE_URL_MAX_LENGTH = 2000;
@@ -62,8 +66,11 @@ export const PROOF_FRESH_DAYS: Readonly<Record<ProofFrequency, number | null>> =
   yearly: 366,
 };
 
-/** Where a requirement stands: nothing provided yet, provided and still good, or provided but now out of date. */
-export type ProofStatus = 'missing' | 'provided' | 'due';
+/**
+ * Where a requirement stands: nothing yet, only drafts so far, final proof that is still good, or final proof that
+ * is now out of date.
+ */
+export type ProofStatus = 'missing' | 'draft' | 'provided' | 'due';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -77,6 +84,20 @@ export function proofStatus(
   const days = PROOF_FRESH_DAYS[frequency];
   if (days === null) return 'provided';
   return now.getTime() - lastProvidedAt.getTime() > days * DAY_MS ? 'due' : 'provided';
+}
+
+/**
+ * A requirement's status from its newest final proof and how many drafts it has. A single draft makes it `draft`,
+ * whatever final proof sits beside it, until that draft is marked final or removed.
+ */
+export function requirementStatus(
+  lastFinalAt: Date | null,
+  drafts: number,
+  frequency: ProofFrequency,
+  now: Date,
+): ProofStatus {
+  if (drafts > 0) return 'draft';
+  return proofStatus(lastFinalAt, frequency, now);
 }
 
 /**
@@ -111,6 +132,7 @@ export interface EvidenceResponse {
   fileName?: string;
   fileSize?: number;
   fileType?: string;
+  status: EvidenceStatus;
   addedByName: string;
   /** ISO date and time. */
   createdAt: string;
@@ -168,10 +190,18 @@ export interface EvidenceListResponse {
   other: EvidenceResponse[];
 }
 
-/** A link or note to attach as proof (files go up as a form). Give `proofRequirementId` for a requirement, or leave it out. */
+/**
+ * A link or note to attach as proof (files go up as a form). Give `proofRequirementId` for a requirement, or leave it
+ * out. `status` is final unless it says draft.
+ */
 export type AddEvidenceRequest = (
   { kind: 'link'; title: string; url: string } | { kind: 'note'; title: string; note: string }
-) & { proofRequirementId?: string };
+) & { proofRequirementId?: string; status?: EvidenceStatus };
+
+/** Marks a piece of proof as a draft or as final, from `PUT .../evidence/:id/status`. */
+export interface SetEvidenceStatusRequest {
+  status: EvidenceStatus;
+}
 
 /** What a company can change about a requirement. */
 export interface SaveProofRequirementRequest {
@@ -208,8 +238,8 @@ export interface ProofItemResponse {
 /** How many proof items the list shows on a page. */
 export const PROOF_PAGE_SIZE = 25;
 
-/** The tabs of the proof list. Overdue is not a status: it cuts across missing and due again. */
-export const PROOF_TABS = ['all', 'overdue', 'missing', 'due', 'provided'] as const;
+/** The tabs of the proof list. Overdue is not a status: it cuts across missing, draft and due again. */
+export const PROOF_TABS = ['all', 'overdue', 'missing', 'draft', 'due', 'provided'] as const;
 export type ProofTab = (typeof PROOF_TABS)[number];
 
 /** How many items each tab would show for the current search and filters, so tabs and totals stay honest. */

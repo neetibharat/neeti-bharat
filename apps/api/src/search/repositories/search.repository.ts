@@ -23,7 +23,7 @@ export class SearchRepository {
 
   async proof(q: string): Promise<SearchHit[]> {
     const rows = await this.prisma.db.proofRequirement.findMany({
-      where: { archivedAt: null, title: like(q) },
+      where: { archivedAt: null, control: { archivedAt: null }, title: like(q) },
       select: { id: true, title: true },
       ...first,
     });

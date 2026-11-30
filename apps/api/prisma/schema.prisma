@@ -403,6 +403,12 @@ enum EvidenceKind {
   file
 }
 
+/// A draft is still being worked on and does not count as proof. Final proof does.
+enum EvidenceStatus {
+  draft
+  final
+}
+
 // Proof that a control is in place: a link to where it lives, a note that is the proof itself, or a file in storage.
 model Evidence {
   organizationId     String
@@ -411,6 +417,7 @@ model Evidence {
   controlId          String
   control            Control           @relation(fields: [organizationId, controlId], references: [organizationId, id], onDelete: Cascade)
   kind               EvidenceKind
+  status             EvidenceStatus    @default(final)
   title              String
   /// For a link.
   url                String?

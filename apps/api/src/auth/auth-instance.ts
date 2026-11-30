@@ -1,6 +1,8 @@
 import { Module, type Provider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../core/config/env.validation';
+import { LeadTrackingModule } from '../core/lead-tracking/lead-tracking.module';
+import { LeadTrackingService } from '../core/lead-tracking/lead-tracking.service';
 import { MailModule } from '../core/mail/mail.module';
 import { MailService } from '../core/mail/mail.service';
 import { PrismaService } from '../core/prisma/prisma.service';
@@ -14,12 +16,13 @@ export const AUTH = Symbol('BETTER_AUTH_INSTANCE');
 
 const authProvider: Provider = {
   provide: AUTH,
-  inject: [ConfigService, PrismaService, MailService, AccessPolicyService],
+  inject: [ConfigService, PrismaService, MailService, AccessPolicyService, LeadTrackingService],
   useFactory: (
     config: ConfigService<Env, true>,
     prisma: PrismaService,
     mail: MailService,
     access: AccessPolicyService,
+    leads: LeadTrackingService,
   ): Auth =>
     createAuth({
       settings: {
@@ -31,11 +34,12 @@ const authProvider: Provider = {
       prisma,
       mail,
       access,
+      leads,
     }),
 };
 
 @Module({
-  imports: [AccessModule, MailModule],
+  imports: [AccessModule, MailModule, LeadTrackingModule],
   providers: [authProvider],
   exports: [AUTH],
 })

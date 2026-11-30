@@ -167,13 +167,19 @@ describe('buildChecklist', () => {
 
 const NOW = new Date('2026-11-10T00:00:00Z');
 const given = (daysAgo: number) => ({ createdAt: new Date(NOW.getTime() - daysAgo * 86_400_000) });
-const requirement = (id: string, evidence: { createdAt: Date }[], frequency = 'yearly') => ({
+const requirement = (
+  id: string,
+  evidence: { createdAt: Date }[],
+  frequency = 'yearly',
+  drafts = 0,
+) => ({
   id,
   title: `Proof ${id}`,
   frequency: frequency as 'yearly',
   dueDate: null as Date | null,
   assignee: null as { id: string; name: string } | null,
   evidence,
+  _count: { evidence: drafts },
 });
 
 describe('proof requirements and status', () => {
@@ -186,7 +192,34 @@ describe('proof requirements and status', () => {
         requirement('c', [given(500)]),
       ],
     });
-    expect(tallyProof(control, NOW)).toEqual({ required: 3, provided: 1, attached: 2 });
+    expect(tallyProof(control, NOW)).toEqual({ required: 3, provided: 1, attached: 2, drafts: 0 });
+  });
+
+  it('treats a draft as started but not provided, so the control is not done on it', () => {
+    const draftOnly = row({
+      _count: { evidence: 0 },
+      proofRequirements: [requirement('a', [], 'yearly', 1)],
+    });
+    expect(tallyProof(draftOnly, NOW)).toEqual({
+      required: 1,
+      provided: 0,
+      attached: 0,
+      drafts: 1,
+    });
+    expect(controlView(draftOnly, policiesWith('approved'), {}, NOW)).toMatchObject({
+      status: 'in_progress',
+      proofProvided: 0,
+    });
+    expect(proofItems([draftOnly], policiesWith('approved'), {}, NOW)[0]!.status).toBe('draft');
+  });
+
+  it('stays a draft while any draft is open, even beside fresh final proof', () => {
+    const renewing = row({
+      _count: { evidence: 1 },
+      proofRequirements: [requirement('a', [given(10)], 'yearly', 1)],
+    });
+    expect(proofItems([renewing], policiesWith('approved'), {}, NOW)[0]!.status).toBe('draft');
+    expect(tallyProof(renewing, NOW)).toMatchObject({ provided: 0, drafts: 1 });
   });
 
   it('is done only when every requirement is provided and the policies are approved', () => {

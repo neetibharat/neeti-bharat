@@ -20,6 +20,7 @@ const counts = (all: number, provided: number): ProofCounts => ({
   provided,
   overdue: 0,
   missing: all - provided,
+  draft: 0,
   due: 0,
 });
 
