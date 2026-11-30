@@ -45,6 +45,16 @@ export class Api {
     return this.request<T>('POST', path, { body: form });
   }
 
+  /**
+   * A file from a short-lived download link. The link belongs to the storage service, not to the API, so the key is
+   * not sent with it.
+   */
+  async fetchFile(url: string): Promise<Uint8Array> {
+    const response = await this.send(url, { method: 'GET' });
+    if (!response.ok) throw new ApiError(response.status, 'DOWNLOAD_FAILED');
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
   private async request<T>(method: string, path: string, options: RequestOptions): Promise<T> {
     const { body } = options;
     const isForm = body instanceof FormData;

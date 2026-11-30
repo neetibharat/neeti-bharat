@@ -5,6 +5,7 @@ import type { Registration } from './tool.js';
 import { contextTools } from './tools/context.js';
 import { controlTools } from './tools/controls.js';
 import { evidenceTools } from './tools/evidence.js';
+import { evidenceFileTools } from './tools/evidence-files.js';
 import { frameworkTools } from './tools/frameworks.js';
 import { policyTools } from './tools/policies.js';
 import { proofTools } from './tools/proof.js';
@@ -17,6 +18,7 @@ export const TOOLS: Registration[] = [
   ...policyTools,
   ...proofTools,
   ...evidenceTools,
+  ...evidenceFileTools,
 ];
 
 export function createServer(api: Api): McpServer {
