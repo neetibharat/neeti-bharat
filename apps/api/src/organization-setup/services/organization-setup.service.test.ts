@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../../core/common/app.exception';
+import type { OrganizationsService } from '../../organizations/services/organizations.service';
 import type { ActivityService } from '../../activity/services/activity.service';
 import { organizationIdOrNull } from '../../core/org/org-context';
 import type { FrameworkSeedService } from '../../frameworks/services/framework-seed.service';
@@ -8,7 +11,7 @@ import { OrganizationSetupService } from './organization-setup.service';
 
 const founder = { id: 'u1', email: 'asha@acme.in', name: 'Asha' };
 
-function build() {
+function build(refused = false) {
   const seenIn: (string | undefined)[] = [];
   const organizations = {
     createWithAdmin: vi.fn().mockResolvedValue({ id: 'org-new', name: 'Acme' }),
@@ -22,7 +25,12 @@ function build() {
   const activity = {
     record: vi.fn(async () => void seenIn.push(organizationIdOrNull())),
   } as unknown as ActivityService;
-  const service = new OrganizationSetupService(organizations, seed, people, activity);
+  const limits = {
+    assertMayCreate: vi.fn(async () => {
+      if (refused) throw new AppException('ORGANIZATION_LIMIT', HttpStatus.CONFLICT, { limit: 2 });
+    }),
+  } as unknown as OrganizationsService;
+  const service = new OrganizationSetupService(organizations, limits, seed, people, activity);
   return { service, organizations, seed, people, activity, seenIn };
 }
 
@@ -44,6 +52,15 @@ describe('OrganizationSetupService.create', () => {
         details: { name: 'Acme' },
       }),
     );
+  });
+
+  it('refuses a new organisation when the person is at the limit', async () => {
+    const { service, organizations } = build(true);
+    await expect(service.create('Acme', founder)).rejects.toMatchObject({
+      code: 'ORGANIZATION_LIMIT',
+      params: { limit: 2 },
+    });
+    expect(organizations.createWithAdmin).not.toHaveBeenCalled();
   });
 
   it('does all the setting up as the new organisation, not as any other', async () => {

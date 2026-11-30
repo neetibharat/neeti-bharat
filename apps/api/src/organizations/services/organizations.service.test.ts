@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { ConfigService } from '@nestjs/config';
+import type { Env } from '../../core/config/env.validation';
 import type { ActivityService } from '../../activity/services/activity.service';
 import { runInOrganization } from '../../core/org/org-context';
 import type { MembershipRepository } from '../repositories/membership.repository';
@@ -7,9 +9,10 @@ import { OrganizationsService } from './organizations.service';
 
 const actor = { id: 'u1', label: 'Asha' };
 
-function build(changed = true, open: unknown[] = [], name: string | null = 'Acme') {
+function build(changed = true, open: unknown[] = [], name: string | null = 'Acme', adminOf = 0) {
   const memberships = {
     findOpen: vi.fn().mockResolvedValue(open),
+    countAdminOf: vi.fn().mockResolvedValue(adminOf),
   } as unknown as MembershipRepository;
   const organizations = {
     markOnboarded: vi.fn().mockResolvedValue(changed),
@@ -17,8 +20,9 @@ function build(changed = true, open: unknown[] = [], name: string | null = 'Acme
     close: vi.fn().mockResolvedValue(undefined),
   } as unknown as OrganizationRepository;
   const activity = { record: vi.fn().mockResolvedValue(undefined) } as unknown as ActivityService;
+  const config = { get: () => 3 } as unknown as ConfigService<Env, true>;
   return {
-    service: new OrganizationsService(memberships, organizations, activity),
+    service: new OrganizationsService(memberships, organizations, activity, config),
     organizations,
     activity,
   };
@@ -80,5 +84,20 @@ describe('OrganizationsService.close', () => {
     });
     expect(organizations.close).not.toHaveBeenCalled();
     expect(activity.record).not.toHaveBeenCalled();
+  });
+});
+
+describe('OrganizationsService.assertMayCreate', () => {
+  it('lets someone below the limit make another organisation', async () => {
+    const { service } = build(true, [], 'Acme', 2);
+    await expect(service.assertMayCreate('u1')).resolves.toBeUndefined();
+  });
+
+  it('refuses someone who already runs as many as the limit allows', async () => {
+    const { service } = build(true, [], 'Acme', 3);
+    await expect(service.assertMayCreate('u1')).rejects.toMatchObject({
+      code: 'ORGANIZATION_LIMIT',
+      params: { limit: 3 },
+    });
   });
 });

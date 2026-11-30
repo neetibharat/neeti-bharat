@@ -46,7 +46,9 @@ An install that was running before organisations existed has one organisation af
 
 ## Who can sign in and make organisations
 
-A new account needs the first-install claim (`INITIAL_ADMIN_EMAIL`, the only email that may claim a new install; required in production) or an invitation from any organisation. An account that already exists can always sign in, whichever organisations it belongs to. Anyone who can sign in can create an organisation. There are no settings for either.
+A new account needs the first-install claim (`INITIAL_ADMIN_EMAIL`, the only email that may claim a new install; required in production) or an invitation from any organisation. An account that already exists can always sign in, whichever organisations it belongs to. Anyone who can sign in can create an organisation.
+
+Set `OPEN_SIGNUP=true` to let anyone with a working email sign up without an invitation, as a hosted service does. They land in no organisation, make their own, and are its admin; they see nothing of any other. It is off by default, and `INITIAL_ADMIN_EMAIL` still applies to production installs.
 
 ## Invitations across organisations
 

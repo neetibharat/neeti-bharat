@@ -82,6 +82,10 @@ const envSchema = z
     WEB_ORIGIN: z.url(),
     BETTER_AUTH_SECRET: z.string().min(32),
     INITIAL_ADMIN_EMAIL: z.preprocess((v) => (v === '' ? undefined : v), z.email().optional()),
+    // When true, anyone with a working email may sign up and make their own organisation. Off unless set.
+    OPEN_SIGNUP: z.preprocess((v) => (v === '' ? undefined : v), z.stringbool().default(false)),
+    // The most organisations one account may administer. Stops one person filling the install with empty ones.
+    MAX_ORGANIZATIONS_PER_USER: z.coerce.number().int().positive().default(5),
     ...smtpFields,
     ...oauthFields,
     ...storageFields,

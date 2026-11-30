@@ -85,6 +85,13 @@ export function createAuth({ settings, prisma, mail, access }: AuthDeps) {
       ...(settings.google && { google: settings.google }),
       ...(settings.microsoft && { microsoft: settings.microsoft }),
     },
+    // Sign-in links are the way in for strangers when sign-up is open, so each address is asked for few. Better Auth
+    // applies limits in production only, counted per client address.
+    rateLimit: {
+      window: 60,
+      max: 100,
+      customRules: { '/sign-in/magic-link': { window: 60, max: 5 } },
+    },
     // Same email, different method: one person, one account.
     account: { accountLinking: { enabled: true, trustedProviders: linkableProviders(settings) } },
     plugins: [

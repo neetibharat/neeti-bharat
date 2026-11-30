@@ -1,7 +1,9 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { OrganizationListResponse } from '@neeti-bharat/shared';
 import { ActivityService, type ActivityActor } from '../../activity/services/activity.service';
 import { AppException } from '../../core/common/app.exception';
+import type { Env } from '../../core/config/env.validation';
 import { currentOrganizationId } from '../../core/org/org-context';
 import { MembershipRepository } from '../repositories/membership.repository';
 import { OrganizationRepository } from '../repositories/organization.repository';
@@ -12,7 +14,16 @@ export class OrganizationsService {
     private readonly memberships: MembershipRepository,
     private readonly organizations: OrganizationRepository,
     private readonly activity: ActivityService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
+
+  /** Refuses another organisation to someone who already runs as many as `MAX_ORGANIZATIONS_PER_USER` allows. */
+  async assertMayCreate(userId: string): Promise<void> {
+    const limit = this.config.get('MAX_ORGANIZATIONS_PER_USER', { infer: true });
+    if ((await this.memberships.countAdminOf(userId)) >= limit) {
+      throw new AppException('ORGANIZATION_LIMIT', HttpStatus.CONFLICT, { limit });
+    }
+  }
 
   /** The organisations a person can open, with their role in each. */
   async listFor(userId: string): Promise<OrganizationListResponse> {

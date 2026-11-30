@@ -9,7 +9,7 @@ export type SignInDecision = { allowed: true } | { allowed: false };
 
 /**
  * Who may sign in: the first person (only the configured email when `INITIAL_ADMIN_EMAIL` is set), people who
- * already have an account, and people with an invitation to any organisation.
+ * already have an account, and people with an invitation to any organisation. With `OPEN_SIGNUP` on, anyone.
  */
 @Injectable()
 export class AccessPolicyService {
@@ -21,6 +21,7 @@ export class AccessPolicyService {
   ) {}
 
   async decide(email: string): Promise<SignInDecision> {
+    if (this.config.get('OPEN_SIGNUP', { infer: true })) return { allowed: true };
     if ((await this.users.countAll()) === 0 && this.mayClaimInstall(email))
       return { allowed: true };
     if (await this.users.findAnywhere(email)) return { allowed: true };
