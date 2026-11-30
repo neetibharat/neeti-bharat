@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { AttributionCapture } from '@/components/auth/attribution-capture';
 import { BrandPanel } from '@/components/auth/brand-panel';
 import { SignInForm } from '@/components/auth/sign-in-form';
 import { BrandMark } from '@/components/base/brand-mark/brand-mark';
@@ -22,6 +23,7 @@ export default async function SignInPage({ params, searchParams }: SignInPagePro
 
   return (
     <main className="grid min-h-screen bg-page lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <AttributionCapture />
       <BrandPanel />
       <section className="flex items-center justify-center px-6 py-12 sm:px-12">
         <div className="page-stagger w-full max-w-md rounded-card border border-line/70 bg-surface p-8 shadow-card sm:p-10">

@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { APIError } from 'better-auth/api';
 import { magicLink } from 'better-auth/plugins';
+import type { LeadTrackingService } from '../core/lead-tracking/lead-tracking.service';
 import type { MailService } from '../core/mail/mail.service';
 import type { PrismaService } from '../core/prisma/prisma.service';
 import type { AccessPolicyService } from './services/access-policy.service';
@@ -29,6 +30,7 @@ export interface AuthDeps {
   prisma: PrismaService;
   mail: MailService;
   access: AccessPolicyService;
+  leads: LeadTrackingService;
 }
 
 const OPEN_TENANTS = ['common', 'organizations', 'consumers'];
@@ -42,8 +44,12 @@ function linkableProviders({ microsoft }: AuthSettings): string[] {
   return ['google', ...(microsoftIsOneTenant ? ['microsoft'] : [])];
 }
 
-/** Only the first person and invited people may get a new account, whichever way they sign in. */
-function newUserHooks(access: AccessPolicyService) {
+/**
+ * Only the first person and invited people may get a new account, whichever way they sign in (or anyone, with open
+ * sign-up). Once an account exists it is reported to Geolytics, with the campaign the visitor arrived with when they
+ * agreed to that cookie. The report is not awaited and cannot stop anyone signing in.
+ */
+function newUserHooks(access: AccessPolicyService, leads: LeadTrackingService) {
   return {
     before: async (user: { email: string }) => {
       const decision = await access.decide(user.email);
@@ -54,6 +60,11 @@ function newUserHooks(access: AccessPolicyService) {
         });
       }
       return { data: user };
+    },
+    after: (user: { id: string }, context: { request?: Request; headers?: Headers } | null) => {
+      const cookies = context?.request?.headers.get('cookie') ?? context?.headers?.get('cookie');
+      void leads.recordSignup(user.id, cookies);
+      return Promise.resolve();
     },
   };
 }
@@ -75,7 +86,7 @@ function sessionHooks(access: AccessPolicyService) {
 }
 
 /** The one Better Auth instance. Its Prisma adapter is the only database access outside a repository. */
-export function createAuth({ settings, prisma, mail, access }: AuthDeps) {
+export function createAuth({ settings, prisma, mail, access, leads }: AuthDeps) {
   return betterAuth({
     baseURL: settings.baseURL,
     secret: settings.secret,
@@ -109,7 +120,7 @@ export function createAuth({ settings, prisma, mail, access }: AuthDeps) {
       }),
     ],
     databaseHooks: {
-      user: { create: newUserHooks(access) },
+      user: { create: newUserHooks(access, leads) },
       session: { create: sessionHooks(access) },
     },
   });
