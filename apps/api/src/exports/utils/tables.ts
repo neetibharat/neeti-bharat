@@ -150,6 +150,7 @@ export function evidenceTable(evidence: Rows<'evidence'>, paths?: PackPaths): Ta
     'Control',
     'Requirement',
     'Kind',
+    'Status',
     'Title',
     'Link',
     'Note',
@@ -166,6 +167,7 @@ export function evidenceTable(evidence: Rows<'evidence'>, paths?: PackPaths): Ta
     item.control.title,
     item.proofRequirement?.title ?? 'General proof',
     words(item.kind),
+    words(item.status),
     item.title,
     item.url,
     item.note,
@@ -189,10 +191,12 @@ export function proofRequirementTable(requirements: Rows<'proofRequirements'>): 
     'Assigned to',
     'Due',
     'Pieces of proof',
+    'Drafts',
     'Last proof on',
   ];
   const rows = requirements.map((requirement) => {
-    const latest = requirement.evidence.map((e) => e.createdAt.getTime()).sort((a, b) => b - a)[0];
+    const final = requirement.evidence.filter((e) => e.status === 'final');
+    const latest = final.map((e) => e.createdAt.getTime()).sort((a, b) => b - a)[0];
     return [
       requirement.control.id,
       requirement.control.title,
@@ -200,7 +204,8 @@ export function proofRequirementTable(requirements: Rows<'proofRequirements'>): 
       words(requirement.frequency),
       requirement.assignee?.name ?? 'Control owner',
       iso(requirement.dueDate),
-      requirement.evidence.length,
+      final.length,
+      requirement.evidence.length - final.length,
       latest === undefined ? '' : iso(new Date(latest)),
     ];
   });

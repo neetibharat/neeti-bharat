@@ -1,6 +1,6 @@
 import {
   proofDue,
-  proofStatus,
+  requirementStatus,
   type EvidenceResponse,
   type ProofRequirementResponse,
 } from '@neeti-bharat/shared';
@@ -17,6 +17,7 @@ const fileView = (row: Evidence): Pick<EvidenceResponse, 'fileName' | 'fileSize'
 export const evidenceView = (row: Evidence): EvidenceResponse => ({
   id: row.id,
   kind: row.kind,
+  status: row.status,
   title: row.title,
   url: row.url,
   note: row.note,
@@ -27,14 +28,15 @@ export const evidenceView = (row: Evidence): EvidenceResponse => ({
 
 /** One requirement with its proof, who collects it, and whether the proof is in, still good, and on time. */
 export function requirementView(row: RequirementWithEvidence, now: Date): ProofRequirementResponse {
-  const last = lastProvided(row.evidence);
+  const final = row.evidence.filter((proof) => proof.status === 'final');
+  const last = lastProvided(final);
   const due = proofDue(last, row.frequency, row.dueDate, now);
   return {
     id: row.id,
     title: row.title,
     description: row.description,
     frequency: row.frequency,
-    status: proofStatus(last, row.frequency, now),
+    status: requirementStatus(last, row.evidence.length - final.length, row.frequency, now),
     assigneeId: row.assignee ? row.assignee.id : null,
     dueDate: day(row.dueDate),
     dueOn: iso(due.dueOn),

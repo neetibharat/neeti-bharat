@@ -3,6 +3,7 @@ import type {
   EvidenceDownloadResponse,
   EvidenceListResponse,
   EvidenceResponse,
+  EvidenceStatus,
   ProofByControlResponse,
   ProofOverviewResponse,
   ProofRequirementDetailResponse,
@@ -52,17 +53,34 @@ export const evidenceApi = baseApi.injectEndpoints({
   }),
 });
 
+export const evidenceStatusApi = baseApi.injectEndpoints({
+  endpoints: (build) => ({
+    setEvidenceStatus: build.mutation<
+      EvidenceResponse,
+      { controlId: string; evidenceId: string; status: EvidenceStatus }
+    >({
+      query: ({ controlId, evidenceId, status }) => ({
+        url: `/controls/${controlId}/evidence/${evidenceId}/status`,
+        method: 'PUT',
+        body: { status },
+      }),
+      invalidatesTags: [...CHANGES.proof],
+    }),
+  }),
+});
+
 export const evidenceFileApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     // A multipart form: the browser sets the content type, with the boundary, itself.
     addEvidenceFile: build.mutation<
       EvidenceResponse,
-      { controlId: string; file: File; proofRequirementId?: string }
+      { controlId: string; file: File; proofRequirementId?: string; status?: EvidenceStatus }
     >({
-      query: ({ controlId, file, proofRequirementId }) => {
+      query: ({ controlId, file, proofRequirementId, status }) => {
         const body = new FormData();
         body.append('file', file);
         if (proofRequirementId) body.append('proofRequirementId', proofRequirementId);
+        if (status) body.append('status', status);
         return { url: `/controls/${controlId}/evidence/files`, method: 'POST', body };
       },
       invalidatesTags: [...CHANGES.proof],
@@ -115,6 +133,8 @@ export const {
   useAddEvidenceMutation,
   useRemoveEvidenceMutation,
 } = evidenceApi;
+
+export const { useSetEvidenceStatusMutation } = evidenceStatusApi;
 
 export const { useAddEvidenceFileMutation, useDownloadEvidenceMutation } = evidenceFileApi;
 

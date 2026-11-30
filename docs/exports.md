@@ -6,20 +6,20 @@ The Exports page (`/exports`) takes the company's records out of the app: everyt
 
 `GET /v1/exports/audit-pack` returns one zip, built as it is sent, so the pack is never held whole in memory. It holds:
 
-| Entry                    | What it is                                                                                                                    |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `checklist.csv`          | Every control of every framework: status, owner, assignee, policies approved, proof provided                                  |
-| `proof-requirements.csv` | What each control must prove, how often, who collects it, when it is due and when proof was last given                        |
-| `proof.csv`              | Every piece of proof: files, links and notes, with who added it, when, the file's SHA-256 and where the file sits in the pack |
-| `policies.csv`           | Each policy with its status, approver and approved version, and where its text sits in the pack                               |
-| `breaches.csv`           | Each breach with the date of every step and the notes saved with them                                                         |
-| `requests.csv`           | Each request with its due date, identity check, the systems handled with their outcome, and the reply                         |
-| `people.csv`             | Everyone on record, the jobs they hold and their access                                                                       |
-| `activity-log.csv`       | Every event, oldest first, with each event's hash and the hash before it                                                      |
-| `policies/`              | The newest approved text of each policy as Markdown. A policy that was never approved has no file                             |
-| `proof/<control id>/`    | Every file uploaded as proof, each named `<last 8 of its id>-<original name>`                                                 |
-| `integrity.txt`          | The result of the activity log's integrity check, run when the pack is made                                                   |
-| `README.txt`             | The date, who made the pack, what is in it, and any problems                                                                  |
+| Entry                    | What it is                                                                                                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checklist.csv`          | Every control of every framework: status, owner, assignee, policies approved, proof provided                                                               |
+| `proof-requirements.csv` | What each control must prove, how often, who collects it, when it is due and when proof was last given                                                     |
+| `proof.csv`              | Every piece of proof: files, links and notes, whether each is a draft or final, who added it, when, the file's SHA-256 and where the file sits in the pack |
+| `policies.csv`           | Each policy with its status, approver and approved version, and where its text sits in the pack                                                            |
+| `breaches.csv`           | Each breach with the date of every step and the notes saved with them                                                                                      |
+| `requests.csv`           | Each request with its due date, identity check, the systems handled with their outcome, and the reply                                                      |
+| `people.csv`             | Everyone on record, the jobs they hold and their access                                                                                                    |
+| `activity-log.csv`       | Every event, oldest first, with each event's hash and the hash before it                                                                                   |
+| `policies/`              | The newest approved text of each policy as Markdown. A policy that was never approved has no file                                                          |
+| `proof/<control id>/`    | Every file uploaded as proof, each named `<last 8 of its id>-<original name>`                                                                              |
+| `integrity.txt`          | The result of the activity log's integrity check, run when the pack is made                                                                                |
+| `README.txt`             | The date, who made the pack, what is in it, and any problems                                                                                               |
 
 A file that cannot be read from storage, or whose SHA-256 differs from the one saved when it was uploaded, does not stop the pack. It is listed under "Problems" in `README.txt`, and a file that cannot be read is left out of `proof/`.
 

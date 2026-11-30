@@ -25,6 +25,7 @@ const row = {
   id: 'e1',
   controlId: 'DPDP-R6-01',
   kind: 'link',
+  status: 'final',
   title: 'Config export',
   url: 'https://example.com/x',
   note: null,
@@ -70,6 +71,9 @@ function build(
     findGeneral: vi.fn().mockResolvedValue([row]),
     findOne: vi.fn().mockResolvedValue(row),
     create: vi.fn().mockResolvedValue(row),
+    setStatus: vi
+      .fn()
+      .mockImplementation(async (_id: string, status: string) => ({ ...row, status })),
     delete: vi.fn().mockResolvedValue(row),
   } as unknown as EvidenceRepository;
   const requirementRepo = {
@@ -103,6 +107,15 @@ describe('EvidenceService.list', () => {
 });
 
 describe('EvidenceService.add', () => {
+  it('stores proof as final unless it is said to be a draft', async () => {
+    const { service, evidence } = build();
+    const link = { kind: 'link' as const, title: 'Config export', url: 'https://example.com/x' };
+    await service.add('DPDP-R6-01', link, actor);
+    expect(evidence.create).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'final' }));
+    await service.add('DPDP-R6-01', { ...link, status: 'draft' }, actor);
+    expect(evidence.create).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'draft' }));
+  });
+
   it('stores a link with its address, and records it', async () => {
     const { service, evidence, activity } = build();
     await service.add(
@@ -349,5 +362,39 @@ describe('EvidenceService.remove of a file', () => {
     memory.failOn = 'remove';
     const { service } = build(control(), [], memory);
     await expect(service.remove('DPDP-R6-01', 'e1', actor)).resolves.toBeUndefined();
+  });
+});
+
+describe('EvidenceService.setStatus', () => {
+  it('marks proof as a draft, and records it with the new status', async () => {
+    const { service, evidence, activity } = build();
+    const saved = await service.setStatus('DPDP-R6-01', 'e1', { status: 'draft' }, actor);
+    expect(evidence.setStatus).toHaveBeenCalledWith('e1', 'draft');
+    expect(saved.status).toBe('draft');
+    expect(activity.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'EVIDENCE_STATUS_CHANGED',
+        details: expect.objectContaining({ proof: 'Config export', status: 'draft' }),
+      }),
+    );
+  });
+
+  it('changes nothing, and logs nothing, when the proof already has that status', async () => {
+    const { service, evidence, activity } = build();
+    await service.setStatus('DPDP-R6-01', 'e1', { status: 'final' }, actor);
+    expect(evidence.setStatus).not.toHaveBeenCalled();
+    expect(activity.record).not.toHaveBeenCalled();
+  });
+
+  it('refuses proof that is not on this control, and a control that is archived', async () => {
+    const { service, evidence } = build();
+    vi.mocked(evidence.findOne).mockResolvedValue(null);
+    await expect(
+      service.setStatus('DPDP-R6-01', 'nope', { status: 'draft' }, actor),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const archived = build(control({ archivedAt: new Date() }));
+    await expect(
+      archived.service.setStatus('DPDP-R6-01', 'e1', { status: 'draft' }, actor),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

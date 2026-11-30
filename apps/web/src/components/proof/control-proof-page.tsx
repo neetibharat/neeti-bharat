@@ -123,7 +123,7 @@ const EMPTY: ProofOverviewResponse = {
   total: 0,
   page: 1,
   pageSize: 25,
-  counts: { all: 0, overdue: 0, missing: 0, due: 0, provided: 0 },
+  counts: { all: 0, overdue: 0, missing: 0, draft: 0, due: 0, provided: 0 },
   rules: [],
   control: null,
 };

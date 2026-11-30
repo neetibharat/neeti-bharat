@@ -5,6 +5,7 @@ import { splitProof, templateFileOf } from './filled-template';
 const file = (id: string, fileName: string): EvidenceResponse => ({
   id,
   kind: 'file',
+  status: 'final',
   title: fileName,
   url: null,
   note: null,

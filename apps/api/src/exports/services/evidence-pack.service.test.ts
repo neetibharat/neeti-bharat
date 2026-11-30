@@ -74,6 +74,7 @@ const upload = (text: string, sha256 = sha(text)) => ({
   title: 'scan',
   fileSha256: sha256,
   kind: 'file',
+  status: 'final',
   proofRequirement: null,
   url: null,
   note: null,

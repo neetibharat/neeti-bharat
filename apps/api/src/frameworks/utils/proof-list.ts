@@ -7,6 +7,7 @@ import type {
   ProofStatus,
   ProofTab,
 } from '@neeti-bharat/shared';
+import { PROOF_TABS } from '@neeti-bharat/shared';
 
 /** What the proof list can be narrowed by. Every part is optional except the page. */
 export interface ProofListQuery {
@@ -19,9 +20,9 @@ export interface ProofListQuery {
   limit: number;
 }
 
-const ORDER: Record<ProofStatus, number> = { missing: 0, due: 1, provided: 2 };
+const ORDER: Record<ProofStatus, number> = { missing: 0, draft: 1, due: 2, provided: 3 };
 
-/** What is overdue first, then what is outstanding, then what is out of date, then what is in. */
+/** What is overdue first, then what is missing, then drafts, then what is out of date, then what is in. */
 const byUrgency = (a: ProofItemResponse, b: ProofItemResponse): number =>
   Number(b.overdue) - Number(a.overdue) ||
   ORDER[a.status] - ORDER[b.status] ||
@@ -50,6 +51,7 @@ function countsOf(items: ProofItemResponse[]): ProofCounts {
     all: items.length,
     overdue: items.filter((item) => item.overdue).length,
     missing: items.filter((item) => item.status === 'missing').length,
+    draft: items.filter((item) => item.status === 'draft').length,
     due: items.filter((item) => item.status === 'due').length,
     provided: items.filter((item) => item.status === 'provided').length,
   };
@@ -79,7 +81,7 @@ export function proofList(
   };
 }
 
-const TABS: ProofTab[] = ['all', 'overdue', 'missing', 'due', 'provided'];
+const TABS: ProofTab[] = [...PROOF_TABS];
 
 /** One control's requirements under the current narrowing, with the ones the open tab shows. */
 function groupOf(items: ProofItemResponse[], tab: ProofTab): ProofControlGroup {

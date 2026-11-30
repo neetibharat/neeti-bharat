@@ -8,6 +8,7 @@ import {
 import { useTranslations } from 'next-intl';
 import type { FormEvent } from 'react';
 import { Alert } from '@/components/base/alert/alert';
+import { Checkbox } from '@/components/base/checkbox/checkbox';
 import { FormActions } from '@/components/base/form-actions/form-actions';
 import { Input } from '@/components/base/input/input';
 import { Select } from '@/components/base/select/select';
@@ -24,6 +25,7 @@ interface Draft {
   kind: AddEvidenceRequest['kind'];
   title: string;
   detail: string;
+  isDraft: boolean;
 }
 
 export interface EvidenceFormProps {
@@ -45,7 +47,12 @@ export function EvidenceForm({
   const t = useTranslations('frameworks.evidence');
   const errorMessage = useErrorMessage();
   const [add, { isLoading, error }] = useAddEvidenceMutation();
-  const [draft, patch] = useFormDraft<Draft>({ kind: 'link', title: initialTitle, detail: '' });
+  const [draft, patch] = useFormDraft<Draft>({
+    kind: 'link',
+    title: initialTitle,
+    detail: '',
+    isDraft: false,
+  });
   const canAdd = draft.title.trim() !== '' && draft.detail.trim() !== '';
 
   async function submit(event: FormEvent) {
@@ -71,13 +78,14 @@ export function EvidenceForm({
 }
 
 const toRequest = (
-  { kind, title, detail }: Draft,
+  { kind, title, detail, isDraft }: Draft,
   proofRequirementId?: string,
 ): AddEvidenceRequest => ({
   ...(kind === 'link'
     ? { kind, title: title.trim(), url: detail.trim() }
     : { kind, title: title.trim(), note: detail.trim() }),
   ...(proofRequirementId && { proofRequirementId }),
+  ...(isDraft && { status: 'draft' as const }),
 });
 
 function Fields({ draft, onChange }: { draft: Draft; onChange: (change: Partial<Draft>) => void }) {
@@ -115,6 +123,9 @@ function Fields({ draft, onChange }: { draft: Draft; onChange: (change: Partial<
           rows={3}
         />
       )}
+      <Checkbox isSelected={draft.isDraft} onChange={(isDraft) => onChange({ isDraft })}>
+        {t('form.draft')}
+      </Checkbox>
     </>
   );
 }

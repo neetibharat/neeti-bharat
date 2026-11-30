@@ -83,7 +83,7 @@ export class ExportRepository {
       include: {
         control: { select: { id: true, title: true } },
         assignee: { select: { name: true } },
-        evidence: { select: { createdAt: true } },
+        evidence: { select: { createdAt: true, status: true } },
       },
     });
   }
