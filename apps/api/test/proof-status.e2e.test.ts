@@ -62,7 +62,7 @@ describe('a draft of the proof', () => {
     expect((await overview('draft')).items).toHaveLength(0);
   });
 
-  it('goes back to a draft when it is marked so again, and proof added without a status is final', async () => {
+  it('stays a draft while any draft is open, and proof added without a status is final', async () => {
     const [note] = (
       await world.agent.get<{ requirement: { evidence: EvidenceResponse[] } }>(
         `/v1/proof/${world.item.id}`,
@@ -78,6 +78,10 @@ describe('a draft of the proof', () => {
       proofRequirementId: world.item.id,
     });
     expect(plain.body.status).toBe('final');
+    // The first note is still a draft, so one draft holds the requirement even beside final proof.
+    expect(await statusNow()).toBe('draft');
+
+    await world.agent.put(`${evidenceUrl()}/${note!.id}/status`, { status: 'final' });
     expect(await statusNow()).toBe('provided');
   });
 

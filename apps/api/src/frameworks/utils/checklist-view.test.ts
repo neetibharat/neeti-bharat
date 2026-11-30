@@ -213,12 +213,13 @@ describe('proof requirements and status', () => {
     expect(proofItems([draftOnly], policiesWith('approved'), {}, NOW)[0]!.status).toBe('draft');
   });
 
-  it('follows the final proof when a draft sits beside it', () => {
+  it('stays a draft while any draft is open, even beside fresh final proof', () => {
     const renewing = row({
       _count: { evidence: 1 },
       proofRequirements: [requirement('a', [given(10)], 'yearly', 1)],
     });
-    expect(proofItems([renewing], policiesWith('approved'), {}, NOW)[0]!.status).toBe('provided');
+    expect(proofItems([renewing], policiesWith('approved'), {}, NOW)[0]!.status).toBe('draft');
+    expect(tallyProof(renewing, NOW)).toMatchObject({ provided: 0, drafts: 1 });
   });
 
   it('is done only when every requirement is provided and the policies are approved', () => {

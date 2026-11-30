@@ -87,8 +87,8 @@ export function proofStatus(
 }
 
 /**
- * A requirement's status from its newest final proof and how many drafts it has. Drafts never count as provided: with
- * no final proof, a draft makes it `draft` and nothing makes it `missing`.
+ * A requirement's status from its newest final proof and how many drafts it has. A single draft makes it `draft`,
+ * whatever final proof sits beside it, until that draft is marked final or removed.
  */
 export function requirementStatus(
   lastFinalAt: Date | null,
@@ -96,7 +96,7 @@ export function requirementStatus(
   frequency: ProofFrequency,
   now: Date,
 ): ProofStatus {
-  if (!lastFinalAt && drafts > 0) return 'draft';
+  if (drafts > 0) return 'draft';
   return proofStatus(lastFinalAt, frequency, now);
 }
 

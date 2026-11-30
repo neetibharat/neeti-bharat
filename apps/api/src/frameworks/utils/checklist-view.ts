@@ -48,7 +48,8 @@ export interface ProofRequirementRow {
   _count: { evidence: number };
 }
 
-const statusOf = (requirement: ProofRequirementRow, now: Date): ProofStatus =>
+/** Where a requirement stands, counting drafts. */
+export const statusOf = (requirement: ProofRequirementRow, now: Date): ProofStatus =>
   requirementStatus(
     lastProvided(requirement.evidence),
     requirement._count.evidence,
