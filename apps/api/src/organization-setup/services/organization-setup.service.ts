@@ -4,6 +4,7 @@ import { ActivityService } from '../../activity/services/activity.service';
 import { runInOrganization } from '../../core/org/org-context';
 import { FrameworkSeedService } from '../../frameworks/services/framework-seed.service';
 import { OrganizationRepository } from '../../organizations/repositories/organization.repository';
+import { OrganizationsService } from '../../organizations/services/organizations.service';
 import { PeopleService } from '../../people/services/people.service';
 
 export interface Founder {
@@ -17,12 +18,14 @@ export interface Founder {
 export class OrganizationSetupService {
   constructor(
     private readonly organizations: OrganizationRepository,
+    private readonly limits: OrganizationsService,
     private readonly seed: FrameworkSeedService,
     private readonly people: PeopleService,
     private readonly activity: ActivityService,
   ) {}
 
   async create(name: string, founder: Founder): Promise<OrganizationSummary> {
+    await this.limits.assertMayCreate(founder.id);
     const organization = await this.organizations.createWithAdmin(name, founder.id);
     await runInOrganization(organization.id, async () => {
       await this.seed.seed();

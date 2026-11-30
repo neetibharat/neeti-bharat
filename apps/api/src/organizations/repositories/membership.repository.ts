@@ -32,6 +32,13 @@ export class MembershipRepository {
     }));
   }
 
+  /** How many open organisations a person is an admin of. */
+  countAdminOf(userId: string): Promise<number> {
+    return this.prisma.db.membership.count({
+      where: { userId, role: 'admin', disabledAt: null, organization: { closedAt: null } },
+    });
+  }
+
   /** Makes someone a member, or lets them back in with the role given if they had left. */
   async join(organizationId: string, userId: string, role: AppRole): Promise<void> {
     await this.prisma.db.membership.upsert({
