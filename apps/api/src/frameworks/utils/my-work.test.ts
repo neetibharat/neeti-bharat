@@ -21,6 +21,7 @@ const requirement = (id: string, over: Record<string, unknown> = {}) => ({
   dueDate: null as Date | null,
   assignee: null as { id: string; name: string } | null,
   evidence: [] as { createdAt: Date }[],
+  _count: { evidence: 0 },
   ...over,
 });
 

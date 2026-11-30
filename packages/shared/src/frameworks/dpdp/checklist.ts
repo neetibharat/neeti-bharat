@@ -7,11 +7,15 @@ import { ORGANISATION_RULE_ID } from './types.js';
 export const CONTROL_STATUSES = ['not_started', 'in_progress', 'done'] as const;
 export type ControlStatus = (typeof CONTROL_STATUSES)[number];
 
-/** The proof a control has: how much it needs, how much of that is provided and still good, and all proof attached. */
+/**
+ * The proof a control has: how much it needs, how much of that is provided and still good, how much final proof is
+ * attached, and how many requirements have only drafts.
+ */
 export interface ProofTally {
   required: number;
   provided: number;
   attached: number;
+  drafts: number;
 }
 
 /**
@@ -26,7 +30,8 @@ export function computeControlStatus(
   const policiesDone = policyStatuses.every((status) => status === 'approved');
   const proofDone = proof.required > 0 ? proof.provided === proof.required : proof.attached > 0;
   if (policiesDone && proofDone) return 'done';
-  const started = policyStatuses.some((status) => status !== 'draft') || proof.attached > 0;
+  const started =
+    policyStatuses.some((status) => status !== 'draft') || proof.attached > 0 || proof.drafts > 0;
   return started ? 'in_progress' : 'not_started';
 }
 

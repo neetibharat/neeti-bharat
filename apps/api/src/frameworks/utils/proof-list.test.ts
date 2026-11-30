@@ -38,9 +38,30 @@ describe('proofList', () => {
     expect(proofList(items, query(), null).items.map((i) => i.id)).toEqual(['b', 'd', 'c', 'a']);
   });
 
+  it('lists a draft after what is missing and before what is out of date, and gives it a tab', () => {
+    const withDraft = [...items, item('e', { status: 'draft' })];
+    expect(proofList(withDraft, query(), null).items.map((i) => i.id)).toEqual([
+      'b',
+      'd',
+      'e',
+      'c',
+      'a',
+    ]);
+    const drafts = proofList(withDraft, query({ tab: 'draft' }), null);
+    expect(drafts.items.map((i) => i.id)).toEqual(['e']);
+    expect(drafts.counts.draft).toBe(1);
+  });
+
   it('counts each tab for the narrowing, whichever tab is open', () => {
     const result = proofList(items, query({ tab: 'provided' }), null);
-    expect(result.counts).toEqual({ all: 4, overdue: 1, missing: 2, due: 1, provided: 1 });
+    expect(result.counts).toEqual({
+      all: 4,
+      overdue: 1,
+      missing: 2,
+      draft: 0,
+      due: 1,
+      provided: 1,
+    });
     expect(result.items.map((i) => i.id)).toEqual(['a']);
     expect(result.total).toBe(1);
   });
@@ -80,6 +101,7 @@ describe('proofByControl', () => {
       all: 3,
       overdue: 1,
       missing: 2,
+      draft: 0,
       due: 0,
       provided: 1,
     });
@@ -96,8 +118,22 @@ describe('proofByControl', () => {
 
   it('counts requirements for the figures and controls for the tabs', () => {
     const result = proofByControl(items, query());
-    expect(result.counts).toEqual({ all: 4, overdue: 1, missing: 2, due: 1, provided: 1 });
-    expect(result.controlCounts).toEqual({ all: 2, overdue: 1, missing: 1, due: 1, provided: 1 });
+    expect(result.counts).toEqual({
+      all: 4,
+      overdue: 1,
+      missing: 2,
+      draft: 0,
+      due: 1,
+      provided: 1,
+    });
+    expect(result.controlCounts).toEqual({
+      all: 2,
+      overdue: 1,
+      missing: 1,
+      draft: 0,
+      due: 1,
+      provided: 1,
+    });
   });
 
   it('narrows by search and by person, and pages by control', () => {

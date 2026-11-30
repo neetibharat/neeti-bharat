@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Put,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -32,6 +33,9 @@ import {
   addEvidenceSchema,
   type AddEvidenceFileInput,
   type AddEvidenceInput,
+  SetEvidenceStatusDto,
+  setEvidenceStatusSchema,
+  type SetEvidenceStatusInput,
 } from '../dto/evidence.dto';
 import { EvidenceService } from '../services/evidence.service';
 import type { UploadedFile as Upload } from '../utils/evidence-file';
@@ -94,6 +98,22 @@ export class EvidenceController {
     @Param('evidenceId') evidenceId: string,
   ): Promise<EvidenceDownloadResponse> {
     return this.service.download(controlId, evidenceId);
+  }
+
+  @Put(':evidenceId/status')
+  @Roles(['admin', 'member'])
+  @ApiOperation({
+    summary:
+      'Mark a piece of proof as a draft or as final. Only final proof counts as provided (admin and member)',
+  })
+  @ApiBody({ type: SetEvidenceStatusDto })
+  setStatus(
+    @Param('controlId') controlId: string,
+    @Param('evidenceId') evidenceId: string,
+    @Body(new ZodValidationPipe(setEvidenceStatusSchema)) body: SetEvidenceStatusInput,
+    @Session() session: UserSession,
+  ): Promise<EvidenceResponse> {
+    return this.service.setStatus(controlId, evidenceId, body, actorOf(session.user));
   }
 
   @Delete(':evidenceId')

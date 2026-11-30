@@ -5,7 +5,7 @@ type About = Pick<RecordInput, 'subject' | 'details'>;
 /** What the log says a change is about, so each service names its subjects the same way. */
 export function aboutControl(
   control: { id: string; title: string },
-  extra: { proof?: string } = {},
+  extra: { proof?: string; status?: string } = {},
 ): About {
   return {
     subject: { type: 'control', id: control.id },

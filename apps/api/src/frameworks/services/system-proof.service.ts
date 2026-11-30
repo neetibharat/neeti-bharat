@@ -87,6 +87,7 @@ export class SystemProofService {
     return {
       controlId: requirement.controlId,
       proofRequirementId: requirement.id,
+      status: 'final' as const,
       title,
       addedById: SYSTEM_ID,
       addedByName: PROOF_SNAPSHOT_ACTOR,

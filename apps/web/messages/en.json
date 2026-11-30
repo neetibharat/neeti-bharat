@@ -324,6 +324,7 @@
       "POLICY_RESTORED": "Policy restored",
       "EVIDENCE_ADDED": "Proof added",
       "EVIDENCE_REMOVED": "Proof removed",
+      "EVIDENCE_STATUS_CHANGED": "Proof marked draft or final",
       "PROOF_REQUIREMENT_ADDED": "Proof requirement added",
       "PROOF_REQUIREMENT_EDITED": "Proof requirement changed",
       "PROOF_REQUIREMENT_ARCHIVED": "Proof requirement archived",
@@ -417,6 +418,7 @@
       "POLICY_RESTORED": "Restored the policy {title}",
       "EVIDENCE_ADDED": "Added proof {proof} to {controlId} ({title})",
       "EVIDENCE_REMOVED": "Removed proof {proof} from {controlId} ({title})",
+      "EVIDENCE_STATUS_CHANGED": "Marked proof {proof} as {status} on {controlId} ({title})",
       "PROOF_REQUIREMENT_ADDED": "Added the proof requirement {proof} to {controlId} ({title})",
       "PROOF_REQUIREMENT_EDITED": "Changed the proof requirement {proof} on {controlId} ({title})",
       "PROOF_REQUIREMENT_ARCHIVED": "Archived the proof requirement {proof} on {controlId} ({title})",
@@ -868,6 +870,12 @@
     "evidence": {
       "remove": "Remove",
       "addedBy": "Added by {name} on {date}",
+      "status": {
+        "draft": "Draft",
+        "final": "Final"
+      },
+      "markFinal": "Mark as final",
+      "markDraft": "Mark as draft",
       "kinds": {
         "link": "Link",
         "note": "Note",
@@ -875,11 +883,13 @@
       },
       "download": "Download",
       "fileMeta": "{name} · {size}",
+      "fileKind": "{type} · {size}",
       "form": {
         "kind": "Type",
         "title": "Title",
         "url": "Address",
         "note": "Note",
+        "draft": "Save as a draft. It will not count as proof until you mark it final.",
         "submit": "Add",
         "cancel": "Cancel"
       },
@@ -909,6 +919,7 @@
       },
       "status": {
         "missing": "Missing",
+        "draft": "Draft",
         "provided": "Provided",
         "due": "Due again"
       },
@@ -1302,6 +1313,7 @@
   "proofPage": {
     "summary": {
       "missing": "Proof missing",
+      "draft": "Proof in draft",
       "due": "Proof due again",
       "provided": "Proof provided",
       "overdue": "Proof overdue"
@@ -1309,6 +1321,7 @@
     "tabs": {
       "all": "All controls ({count})",
       "missing": "Controls with missing ({count})",
+      "draft": "Controls with drafts ({count})",
       "due": "Controls due again ({count})",
       "provided": "Controls complete ({count})",
       "overdue": "Controls with overdue ({count})",
@@ -1348,6 +1361,7 @@
       "title": "Drag and drop files here",
       "hint": "Accepted: {types}. Up to {max} each.",
       "choose": "Choose files",
+      "draft": "Upload as a draft. It will not count as proof until you mark it final.",
       "uploading": "Uploading…",
       "off": "File storage is not set up",
       "offHint": "Ask whoever runs this app to set it up. The steps are under Storage in docs/self-hosting.md. Until then, add a link or a note.",

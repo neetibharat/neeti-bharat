@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { breachTable, evidenceTable, peopleTable, policyTable, requestTable } from './tables';
+import {
+  breachTable,
+  evidenceTable,
+  peopleTable,
+  policyTable,
+  proofRequirementTable,
+  requestTable,
+} from './tables';
 
 const day = (value: string) => new Date(`${value}T00:00:00Z`);
 
@@ -111,6 +118,7 @@ describe('evidenceTable and policyTable', () => {
       control: { id: 'DPDP-R6-01', title: 'Encryption' },
       proofRequirement: null,
       kind: 'file',
+      status: 'draft',
       title: 'scan',
       url: null,
       note: null,
@@ -128,6 +136,32 @@ describe('evidenceTable and policyTable', () => {
     const withPaths = evidenceTable(evidence as never, new Map([['e1', 'proof/x/scan.pdf']]));
     expect(withPaths.rows[0]!.at(-1)).toBe('proof/x/scan.pdf');
     expect(withPaths.rows[0]![2]).toBe('General proof');
+  });
+
+  it('says whether each piece of proof is a draft or final', () => {
+    const { header, rows } = evidenceTable(evidence as never);
+    expect(rows[0]![header.indexOf('Status')]).toBe('Draft');
+  });
+
+  it('counts only final proof for a requirement, and lists its drafts apart', () => {
+    const requirement = {
+      control: { id: 'DPDP-R6-01', title: 'Encryption' },
+      title: 'TLS scan',
+      frequency: 'yearly',
+      assignee: null,
+      dueDate: null,
+      evidence: [
+        { createdAt: day('2026-11-05'), status: 'draft' },
+        { createdAt: day('2026-11-02'), status: 'final' },
+      ],
+    };
+    const { header, rows } = proofRequirementTable([requirement] as never);
+    const row = Object.fromEntries(header.map((name, i) => [name, rows[0]![i]]));
+    expect(row).toMatchObject({
+      'Pieces of proof': 1,
+      Drafts: 1,
+      'Last proof on': '2026-11-02T00:00:00.000Z',
+    });
   });
 
   it('names the approver by person, or by title when none is chosen', () => {
