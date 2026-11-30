@@ -64,8 +64,13 @@ describe('requirementStatus', () => {
     expect(requirementStatus(null, 2, 'yearly', now)).toBe('draft');
   });
 
-  it('follows the final proof once there is some, whatever drafts sit beside it', () => {
-    expect(requirementStatus(daysAgo(30), 1, 'yearly', now)).toBe('provided');
-    expect(requirementStatus(daysAgo(400), 1, 'yearly', now)).toBe('due');
+  it('is draft while any draft is open, whatever final proof sits beside it', () => {
+    expect(requirementStatus(daysAgo(30), 1, 'yearly', now)).toBe('draft');
+    expect(requirementStatus(daysAgo(400), 1, 'yearly', now)).toBe('draft');
+  });
+
+  it('follows the final proof when there are no drafts', () => {
+    expect(requirementStatus(daysAgo(30), 0, 'yearly', now)).toBe('provided');
+    expect(requirementStatus(daysAgo(400), 0, 'yearly', now)).toBe('due');
   });
 });

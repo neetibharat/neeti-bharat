@@ -2,13 +2,12 @@ import {
   DEADLINE_WEEK_DAYS,
   isBoardPending,
   proofDue,
-  proofStatus,
   reviewDueAt,
   type DeadlineCounts,
   type DeadlineItem,
   type DeadlineTab,
 } from '@neeti-bharat/shared';
-import { type ControlRow } from './checklist-view';
+import { statusOf, type ControlRow } from './checklist-view';
 import { lastProvided } from './dates';
 import type { WorkBreach, WorkPolicy, WorkRequest, WorkTraining, WorkVendor } from './my-work';
 
@@ -34,7 +33,7 @@ function proofDeadlines(input: DeadlineInput): Dated[] {
   return input.controls.flatMap((control) =>
     control.proofRequirements.flatMap((requirement) => {
       const last = lastProvided(requirement.evidence);
-      if (proofStatus(last, requirement.frequency, input.now) === 'provided') return [];
+      if (statusOf(requirement, input.now) === 'provided') return [];
       const due = proofDue(last, requirement.frequency, requirement.dueDate, input.now);
       if (!due.dueOn) return [];
       return [
