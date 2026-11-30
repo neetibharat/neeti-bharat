@@ -3,6 +3,7 @@
 import type { ReadinessAnswers, ReadinessCheckResponse } from '@neeti-bharat/shared';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
+import { useEffect } from 'react';
 import { Alert } from '@/components/base/alert/alert';
 import { BrandMark } from '@/components/base/brand-mark/brand-mark';
 import { Button } from '@/components/base/button/button';
@@ -30,7 +31,7 @@ import { Stepper } from './stepper';
 
 type Step = OnboardingStep;
 
-/** Ends the set-up and opens the app, whether it was finished or skipped. */
+/** Ends the set-up and opens the app. The API refuses until the readiness check has been taken. */
 function useFinish() {
   const locale = useLocale();
   const [complete, { isLoading, error }] = useCompleteOnboardingMutation();
@@ -71,7 +72,7 @@ function ReadinessStep({ onDone, onBack }: ReadinessStepProps) {
   );
 }
 
-function Header({ onSkip, isSkipping }: { onSkip: () => void; isSkipping: boolean }) {
+function Header() {
   const t = useTranslations('onboarding');
   const organization = useCurrentUser()?.organization;
 
@@ -84,9 +85,6 @@ function Header({ onSkip, isSkipping }: { onSkip: () => void; isSkipping: boolea
           <p className="text-caption text-fg-muted">{organization?.name}</p>
         </div>
       </div>
-      <Button color="tertiary" size="sm" isLoading={isSkipping} onPress={onSkip}>
-        {t('skip')}
-      </Button>
     </header>
   );
 }
@@ -131,14 +129,20 @@ export function OnboardingFlow() {
   const step = parseStep(useSearchParams().get('step'));
   const setStep = (next: Step) => router.replace(onboardingHref(next));
   const { data, error } = useGetProfileQuery();
-  const check = useGetReadinessQuery().data?.latest ?? null;
+  const readiness = useGetReadinessQuery();
+  const check = readiness.data?.latest ?? null;
+  // The score page has nothing to show before the check is taken, so a link straight to it goes back to the check.
+  const missedCheck = step === 'result' && readiness.isSuccess && !check;
+  useEffect(() => {
+    if (missedCheck) router.replace(onboardingHref('readiness'));
+  }, [missedCheck, router]);
   const { finish, isFinishing, error: finishError } = useFinish();
   if (error) return <Alert tone="error">{errorMessage(error)}</Alert>;
   if (!data) return <Loading />;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-10">
-      <Header onSkip={() => void finish()} isSkipping={isFinishing} />
+      <Header />
       <Stepper steps={ONBOARDING_STEPS} current={step} />
       {finishError && <Alert tone="error">{errorMessage(finishError)}</Alert>}
       <StepContent

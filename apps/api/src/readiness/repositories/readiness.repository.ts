@@ -20,6 +20,11 @@ export class ReadinessRepository {
     });
   }
 
+  /** Whether this organisation has taken the check at least once. */
+  async exists(): Promise<boolean> {
+    return (await this.prisma.db.readinessCheck.count({ take: 1 })) > 0;
+  }
+
   /** The newest check first. */
   findRecent(limit: number): Promise<ReadinessCheck[]> {
     return this.prisma.db.readinessCheck.findMany({

@@ -26,6 +26,14 @@ export class OrganizationRepository {
     return result.count > 0;
   }
 
+  async isOnboarded(id: string): Promise<boolean> {
+    const row = await this.prisma.db.organization.findUnique({
+      where: { id },
+      select: { onboardedAt: true },
+    });
+    return row !== null && row.onboardedAt !== null;
+  }
+
   async findName(id: string): Promise<string | null> {
     const row = await this.prisma.db.organization.findUnique({
       where: { id },

@@ -8,6 +8,7 @@ import {
   type ProofItemResponse,
   type RulePageResponse,
   type RuleResponse,
+  ruleApplies,
 } from '@neeti-bharat/shared';
 import { activeOrNotFound } from '../../core/common/active';
 import { AppException } from '../../core/common/app.exception';
@@ -102,14 +103,22 @@ export class FrameworksService {
     return buildChecklist(requirements, controls, briefs, holders, answers);
   }
 
-  /** Every proof requirement, with its control and where it stands. */
+  /** Every proof requirement, with its control and where it stands, for the rules that apply to the company. */
   async proofItems(): Promise<ProofItemResponse[]> {
-    const [controls, briefs, holders] = await Promise.all([
+    const [{ requirements, answers }, controls, briefs, holders] = await Promise.all([
+      this.rules.everything(),
       this.controls.findActive(),
       this.policyBriefs(),
       this.roleHolders(),
     ]);
-    return proofItems(controls, briefs, holders);
+    const applying = new Set(
+      requirements.filter((rule) => ruleApplies(rule.appliesWhen, answers)).map((rule) => rule.id),
+    );
+    return proofItems(
+      controls.filter((control) => applying.has(control.requirementId)),
+      briefs,
+      holders,
+    );
   }
 
   /** One control as the checklist shows it. */
