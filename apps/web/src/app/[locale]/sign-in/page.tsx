@@ -30,8 +30,12 @@ export default async function SignInPage({ params, searchParams }: SignInPagePro
               <BrandMark size="md" />
               <span className="text-subtitle font-semibold">{tMeta('title')}</span>
             </div>
-            <h1 className="text-heading font-semibold tracking-tight text-fg">{t('title')}</h1>
-            <p className="mt-2 mb-8 text-body text-fg-muted">{t('description')}</p>
+            <h1 className="text-heading font-semibold tracking-tight text-fg">
+              {t(providers.openSignup ? 'titleOpen' : 'title')}
+            </h1>
+            <p className="mt-2 mb-8 text-body text-fg-muted">
+              {t(providers.openSignup ? 'descriptionOpen' : 'description')}
+            </p>
           </div>
           <SignInForm providers={providers} initialError={signInErrorCode(error)} />
         </div>

@@ -1,9 +1,13 @@
 import type { OrganizationSummary } from './organizations.js';
 
-/** Which sign-in methods besides the email link are switched on, from `GET /v1/auth/providers`. */
+/**
+ * Which sign-in methods besides the email link are switched on, and whether a stranger may make an account
+ * (`OPEN_SIGNUP`), from `GET /v1/auth/providers`.
+ */
 export interface AuthProvidersResponse {
   google: boolean;
   microsoft: boolean;
+  openSignup: boolean;
 }
 
 /** The signed-in person, as returned by `GET /v1/me`. */

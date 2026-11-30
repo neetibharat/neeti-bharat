@@ -8,5 +8,6 @@ import { ReadinessService } from './services/readiness.service';
   imports: [ActivityModule],
   controllers: [ReadinessController],
   providers: [ReadinessService, ReadinessRepository],
+  exports: [ReadinessRepository],
 })
 export class ReadinessModule {}

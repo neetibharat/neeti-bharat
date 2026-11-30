@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/base/button/button';
 import { authClient } from '@/lib/auth-client';
 
-type ProviderId = keyof AuthProvidersResponse;
+type ProviderId = 'google' | 'microsoft';
 
 const PROVIDERS: {
   id: ProviderId;

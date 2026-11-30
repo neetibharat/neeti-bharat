@@ -4,14 +4,14 @@
 
 An [organisation](organizations.md) that someone has just created is set up before it is used. After creating it, the admin is sent to `/onboarding`. Everyone else who opens the organisation in the meantime is not held back. An organisation counts as set up once `organizations.onboardedAt` is set; the Organisations list sends `onboarded` with each one, and the app asks an admin of an organisation that is not onboarded to finish. Organisations that existed before onboarding was added are already marked as set up.
 
-The set-up has four steps and can be skipped at any point with **Skip for now**, which ends it the same way as finishing:
+The set-up has four steps and cannot be skipped. An admin who opens the app before it is over is sent back to it, and the API refuses to end it (`ONBOARDING_INCOMPLETE`, 409) until the readiness check has been taken:
 
 1. **Your company.** Company name, website, where data is stored, languages offered, and the logo (a PNG, JPG or WebP; this needs [file storage](self-hosting.md)). These are the Company profile answers of the same names, so they fill policies, notices and reports. Saving the Company name answer also renames the organisation, here and anywhere else it is changed: the answer and the organisation's name are kept the same.
 2. **Scope.** DPDP is chosen as the framework (it is the only one, and it is switched on for every organisation). The three set-up questions that switch DPDP rules on or off, children's data, data sent abroad and a Significant Data Fiduciary, are the same answers as the Set-up tab of a framework. The grievance email and the breach contact are the Company profile answers `grievanceEmail` and `breachContact`.
 3. **Readiness check.** See below.
 4. **Your score.** The result, with where to start. **Go to my dashboard** ends the set-up.
 
-Each step saves its answers when **Continue** is pressed, and only those that changed. `POST /v1/organizations/current/onboarding` (admin only) ends the set-up. It is idempotent: the first call writes `ONBOARDING_COMPLETED` to the activity log, and later calls change nothing.
+Each step saves its answers when **Continue** is pressed, and only those that changed. `POST /v1/organizations/current/onboarding` (admin only) ends the set-up, once the readiness check has been taken; before that it is refused with `ONBOARDING_INCOMPLETE` (409). It is idempotent: the first call writes `ONBOARDING_COMPLETED` to the activity log, and later calls change nothing, even for an organisation that was set up before the check was required.
 
 ## Getting started on the dashboard
 

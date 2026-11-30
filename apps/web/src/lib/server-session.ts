@@ -32,7 +32,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
 
 /** Which of Google and Microsoft sign-in are switched on. Falls back to none if the API is unreachable. */
 export async function getAuthProviders(): Promise<AuthProvidersResponse> {
-  const none = { google: false, microsoft: false };
+  const none = { google: false, microsoft: false, openSignup: false };
   try {
     const response = await fetch(`${API_URL}/v1/auth/providers`, { cache: 'no-store' });
     return response.ok ? ((await response.json()) as AuthProvidersResponse) : none;
