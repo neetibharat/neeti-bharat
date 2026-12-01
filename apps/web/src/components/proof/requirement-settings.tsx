@@ -7,15 +7,13 @@ import {
   type SaveProofRequirementRequest,
 } from '@neeti-bharat/shared';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { useCan } from '@/components/providers/user-provider';
 import { Alert } from '@/components/base/alert/alert';
-import { Badge } from '@/components/base/badge/badge';
 import { Card } from '@/components/base/card/card';
 import { DatePicker } from '@/components/base/date-picker/date-picker';
 import { Select } from '@/components/base/select/select';
 import { AssigneeSelect } from '@/components/frameworks/assignee-select';
-import { ProofStatusBadge } from '@/components/proof/proof-status-badge';
 import { useSaveRequirementMutation } from '@/lib/api/evidence-api';
 import { useErrorMessage } from '@/lib/hooks/use-error-message';
 
@@ -48,17 +46,10 @@ function SettingsFields(props: {
 }) {
   const { requirement, change } = props;
   const { canEdit } = useCan();
-  const t = useTranslations('proofPage.settings');
   const tForm = useTranslations('frameworks.proof.form');
 
   return (
     <div className="grid gap-4">
-      <Field label={t('status')}>
-        <div className="flex h-10 items-center gap-2">
-          <ProofStatusBadge status={requirement.status} />
-          {requirement.overdue && <Badge color="danger">{t('overdue')}</Badge>}
-        </div>
-      </Field>
       <AssigneeSelect
         label={tForm('assignee')}
         noneLabel={tForm('controlOwner')}
@@ -98,15 +89,6 @@ function FrequencySelect(props: {
       selectedKey={props.value}
       onSelectionChange={props.onChange}
     />
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-label font-semibold text-fg">{label}</span>
-      {children}
-    </div>
   );
 }
 

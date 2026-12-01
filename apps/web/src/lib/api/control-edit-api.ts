@@ -15,6 +15,10 @@ export const controlEditApi = baseApi.injectEndpoints({
       query: () => '/assignees',
       providesTags: ['People'],
     }),
+    getControl: build.query<ControlResponse, string>({
+      query: (id) => `/controls/${id}`,
+      providesTags: ['Checklist'],
+    }),
     createControl: build.mutation<ControlResponse, CreateControlRequest>({
       query: (body) => ({ url: '/controls', method: 'POST', body }),
       invalidatesTags: [...CHANGES.control],
@@ -40,6 +44,7 @@ export const controlEditApi = baseApi.injectEndpoints({
 
 export const {
   useGetAssigneesQuery,
+  useGetControlQuery,
   useCreateControlMutation,
   useSaveControlMutation,
   useArchiveControlMutation,

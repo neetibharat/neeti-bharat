@@ -128,7 +128,7 @@ function Fields({ values, onChange }: FieldsProps) {
 }
 
 /** The policies that cover the control. One added later goes last, so the primary one never changes by accident. */
-function PolicyChoices(props: { selected: string[]; onChange: (ids: string[]) => void }) {
+export function PolicyChoices(props: { selected: string[]; onChange: (ids: string[]) => void }) {
   const t = useTranslations('frameworks.control.form');
   const { data } = useGetPoliciesQuery();
   const toggle = (id: string, isOn: boolean) =>

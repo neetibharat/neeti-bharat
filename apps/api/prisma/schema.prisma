@@ -403,10 +403,12 @@ enum EvidenceKind {
   file
 }
 
-/// A draft is still being worked on and does not count as proof. Final proof does.
+/// A draft is still being worked on and does not count as proof. Final proof does, and approved proof is final proof
+/// that a named reviewer has accepted.
 enum EvidenceStatus {
   draft
   final
+  approved
 }
 
 // Proof that a control is in place: a link to where it lives, a note that is the proof itself, or a file in storage.
@@ -438,6 +440,13 @@ model Evidence {
   /// No foreign key on purpose: the name is copied here, so the proof stays attributed after the person leaves.
   addedById          String
   addedByName        String
+  /// Who accepted it and when, while its status is approved. The name is copied, as with addedByName.
+  approvedByName     String?
+  approvedAt         DateTime?         @db.Timestamptz(3)
+  /// The reviewer's latest comment, with who left it and when: on approved proof, or on proof sent back as a draft.
+  reviewNote         String?
+  reviewedByName     String?
+  reviewedAt         DateTime?         @db.Timestamptz(3)
   createdAt          DateTime          @default(now()) @db.Timestamptz(3)
 
   @@index([controlId, createdAt])

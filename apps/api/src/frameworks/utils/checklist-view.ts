@@ -4,6 +4,7 @@ import {
   proofDue,
   requirementStatus,
   ruleApplies,
+  type EvidenceStatus,
   type ProofFrequency,
   type ProofItemResponse,
   type ProofStatus,
@@ -42,11 +43,16 @@ export interface ProofRequirementRow {
   frequency: ProofFrequency;
   dueDate: Date | null;
   assignee: { id: string; name: string } | null;
-  /** Final proof, newest first. */
-  evidence: { createdAt: Date }[];
+  /** Proof that counts, final or approved, newest first. */
+  evidence: { createdAt: Date; status: EvidenceStatus }[];
   /** `evidence` here counts the drafts. */
   _count: { evidence: number };
 }
+
+/** Provided, with every piece of proof that counts approved. One that is stale, or has a draft open, is not. */
+const isApproved = (requirement: ProofRequirementRow, now: Date): boolean =>
+  statusOf(requirement, now) === 'provided' &&
+  requirement.evidence.every((proof) => proof.status === 'approved');
 
 /** Where a requirement stands, counting drafts. */
 export const statusOf = (requirement: ProofRequirementRow, now: Date): ProofStatus =>
@@ -106,7 +112,7 @@ export function controlView(
     description: control.description,
     policies: control.policies.flatMap((link) => {
       const policy = policies.get(link.policyId);
-      return policy ? [{ id: policy.id, title: policy.title }] : [];
+      return policy ? [{ id: policy.id, title: policy.title, status: policy.status }] : [];
     }),
     status: computeControlStatus(
       linked.map((policy) => policy.status),
@@ -180,6 +186,7 @@ function proofItem(
     title: requirement.title,
     frequency: requirement.frequency,
     status: statusOf(requirement, now),
+    approved: isApproved(requirement, now),
     assigneeId: requirement.assignee ? requirement.assignee.id : null,
     assigneeName: requirement.assignee ? requirement.assignee.name : null,
     dueOn: iso(due.dueOn),

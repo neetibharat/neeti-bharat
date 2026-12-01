@@ -59,6 +59,7 @@ export function ruleApplies(condition: RuleCondition, answers: SetupAnswers): bo
 export interface ControlPolicyResponse {
   id: string;
   title: string;
+  status: PolicyStatus;
 }
 
 export interface ControlResponse {

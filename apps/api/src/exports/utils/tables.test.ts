@@ -138,9 +138,24 @@ describe('evidenceTable and policyTable', () => {
     expect(withPaths.rows[0]![2]).toBe('General proof');
   });
 
-  it('says whether each piece of proof is a draft or final', () => {
+  it('says whether each piece of proof is a draft, final or approved, and who approved it', () => {
     const { header, rows } = evidenceTable(evidence as never);
     expect(rows[0]![header.indexOf('Status')]).toBe('Draft');
+    const approved = [
+      {
+        ...evidence[0],
+        status: 'approved',
+        approvedByName: 'Meera',
+        approvedAt: day('2026-11-03'),
+      },
+    ];
+    const table = evidenceTable(approved as never);
+    const row = Object.fromEntries(table.header.map((name, i) => [name, table.rows[0]![i]]));
+    expect(row).toMatchObject({
+      Status: 'Approved',
+      'Approved by': 'Meera',
+      'Approved on': '2026-11-03T00:00:00.000Z',
+    });
   });
 
   it('counts only final proof for a requirement, and lists its drafts apart', () => {
@@ -153,12 +168,13 @@ describe('evidenceTable and policyTable', () => {
       evidence: [
         { createdAt: day('2026-11-05'), status: 'draft' },
         { createdAt: day('2026-11-02'), status: 'final' },
+        { createdAt: day('2026-11-01'), status: 'approved' },
       ],
     };
     const { header, rows } = proofRequirementTable([requirement] as never);
     const row = Object.fromEntries(header.map((name, i) => [name, rows[0]![i]]));
     expect(row).toMatchObject({
-      'Pieces of proof': 1,
+      'Pieces of proof': 2,
       Drafts: 1,
       'Last proof on': '2026-11-02T00:00:00.000Z',
     });

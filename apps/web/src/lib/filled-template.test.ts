@@ -11,6 +11,11 @@ const file = (id: string, fileName: string): EvidenceResponse => ({
   note: null,
   fileName,
   addedByName: 'A',
+  approvedByName: null,
+  approvedAt: null,
+  reviewNote: null,
+  reviewedByName: null,
+  reviewedAt: null,
   createdAt: '2026-11-25T00:00:00.000Z',
 });
 

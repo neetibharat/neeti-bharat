@@ -7,6 +7,7 @@ const item = (id: string, over: Partial<ProofItemResponse> = {}): ProofItemRespo
   title: `Proof ${id}`,
   frequency: 'yearly',
   status: 'missing',
+  approved: false,
   controlId: 'c1',
   controlTitle: 'Encryption',
   ruleId: 'R6',
@@ -52,6 +53,13 @@ describe('proofList', () => {
     expect(drafts.counts.draft).toBe(1);
   });
 
+  it('gives approved requirements a tab of their own, counted among the provided', () => {
+    const withApproved = [...items, item('f', { status: 'provided', approved: true })];
+    const approved = proofList(withApproved, query({ tab: 'approved' }), null);
+    expect(approved.items.map((i) => i.id)).toEqual(['f']);
+    expect(approved.counts).toMatchObject({ approved: 1, provided: 2 });
+  });
+
   it('counts each tab for the narrowing, whichever tab is open', () => {
     const result = proofList(items, query({ tab: 'provided' }), null);
     expect(result.counts).toEqual({
@@ -61,6 +69,7 @@ describe('proofList', () => {
       draft: 0,
       due: 1,
       provided: 1,
+      approved: 0,
     });
     expect(result.items.map((i) => i.id)).toEqual(['a']);
     expect(result.total).toBe(1);
@@ -104,6 +113,7 @@ describe('proofByControl', () => {
       draft: 0,
       due: 0,
       provided: 1,
+      approved: 0,
     });
     expect(result.total).toBe(2);
   });
@@ -125,6 +135,7 @@ describe('proofByControl', () => {
       draft: 0,
       due: 1,
       provided: 1,
+      approved: 0,
     });
     expect(result.controlCounts).toEqual({
       all: 2,
@@ -133,6 +144,7 @@ describe('proofByControl', () => {
       draft: 0,
       due: 1,
       provided: 1,
+      approved: 0,
     });
   });
 

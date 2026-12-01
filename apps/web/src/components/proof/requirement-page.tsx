@@ -3,6 +3,8 @@
 import type { ProofRequirementDetailResponse } from '@neeti-bharat/shared';
 import { useTranslations } from 'next-intl';
 import { useCan } from '@/components/providers/user-provider';
+import { Badge } from '@/components/base/badge/badge';
+import { ProofStatusBadge } from '@/components/proof/proof-status-badge';
 import { Alert } from '@/components/base/alert/alert';
 import { LinkedText } from '@/components/base/linked-text/linked-text';
 import { Loading } from '@/components/base/loading/loading';
@@ -60,9 +62,13 @@ function Header({ data }: { data: ProofRequirementDetailResponse }) {
           ) : undefined
         }
         actions={
-          canEdit ? (
-            <RequirementActions requirement={data.requirement} controlId={data.control.id} />
-          ) : undefined
+          <div className="flex items-center gap-3">
+            <ProofStatusBadge status={data.requirement.status} />
+            {data.requirement.overdue && <Badge color="danger">{t('settings.overdue')}</Badge>}
+            {canEdit && (
+              <RequirementActions requirement={data.requirement} controlId={data.control.id} />
+            )}
+          </div>
         }
       />
     </>

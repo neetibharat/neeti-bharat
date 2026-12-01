@@ -1,6 +1,7 @@
 'use client';
 
 import { IconUpload } from '@tabler/icons-react';
+import type { ReactNode } from 'react';
 import {
   DropZone as AriaDropZone,
   FileTrigger,
@@ -26,15 +27,33 @@ export interface DropZoneProps {
   /** File extensions with a dot, such as `.pdf`, for the file picker. */
   accept?: string[];
   onFiles: (files: File[]) => void;
+  /** An option that belongs to the upload, shown inside the zone under its button. */
+  children?: ReactNode;
 }
 
 async function filesFrom(items: DropItem[]): Promise<File[]> {
   return Promise.all(items.filter(isFileDropItem).map((item) => item.getFile()));
 }
 
+function PickButton(props: DropZoneProps) {
+  const { accept, onFiles, buttonLabel, isDisabled } = props;
+
+  return (
+    <FileTrigger
+      allowsMultiple
+      acceptedFileTypes={accept}
+      onSelect={(list) => list && onFiles(Array.from(list))}
+    >
+      <Button color="secondary" size="sm" className="mt-2" isDisabled={isDisabled}>
+        {buttonLabel}
+      </Button>
+    </FileTrigger>
+  );
+}
+
 /** A place to drop files or pick them. Keyboard users reach the same thing through its button. */
 export function DropZone(props: DropZoneProps) {
-  const { label, hint, buttonLabel, loadingLabel, isLoading, isDisabled, accept, onFiles } = props;
+  const { label, hint, loadingLabel, isLoading, isDisabled, onFiles, children } = props;
   const off = isDisabled || isLoading;
 
   return (
@@ -56,15 +75,8 @@ export function DropZone(props: DropZoneProps) {
         {isLoading ? loadingLabel : label}
       </Text>
       {hint && <p className="text-caption text-fg-muted">{hint}</p>}
-      <FileTrigger
-        allowsMultiple
-        acceptedFileTypes={accept}
-        onSelect={(list) => list && onFiles(Array.from(list))}
-      >
-        <Button color="secondary" size="sm" className="mt-2" isDisabled={off}>
-          {buttonLabel}
-        </Button>
-      </FileTrigger>
+      <PickButton {...props} isDisabled={off} />
+      {children}
     </AriaDropZone>
   );
 }

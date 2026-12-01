@@ -144,24 +144,28 @@ export function peopleTable(people: Rows<'people'>, accounts: Account[]): Table 
 /** Where each uploaded file sits in the audit pack, by proof id. Without it the column is left out. */
 export type PackPaths = ReadonlyMap<string, string>;
 
+const EVIDENCE_COLUMNS = [
+  'Control id',
+  'Control',
+  'Requirement',
+  'Kind',
+  'Status',
+  'Title',
+  'Link',
+  'Note',
+  'File name',
+  'File size (bytes)',
+  'File type',
+  'SHA-256',
+  'Added by',
+  'Added on',
+  'Approved by',
+  'Approved on',
+  'Review comment',
+];
+
 export function evidenceTable(evidence: Rows<'evidence'>, paths?: PackPaths): Table {
-  const header = [
-    'Control id',
-    'Control',
-    'Requirement',
-    'Kind',
-    'Status',
-    'Title',
-    'Link',
-    'Note',
-    'File name',
-    'File size (bytes)',
-    'File type',
-    'SHA-256',
-    'Added by',
-    'Added on',
-    ...(paths ? ['File in pack'] : []),
-  ];
+  const header = [...EVIDENCE_COLUMNS, ...(paths ? ['File in pack'] : [])];
   const rows = evidence.map((item) => [
     item.control.id,
     item.control.title,
@@ -177,6 +181,9 @@ export function evidenceTable(evidence: Rows<'evidence'>, paths?: PackPaths): Ta
     item.fileSha256,
     item.addedByName,
     iso(item.createdAt),
+    item.approvedByName,
+    iso(item.approvedAt),
+    item.reviewNote,
     ...(paths ? [paths.get(item.id) ?? ''] : []),
   ]);
   return { header, rows };
@@ -195,7 +202,7 @@ export function proofRequirementTable(requirements: Rows<'proofRequirements'>): 
     'Last proof on',
   ];
   const rows = requirements.map((requirement) => {
-    const final = requirement.evidence.filter((e) => e.status === 'final');
+    const final = requirement.evidence.filter((e) => e.status !== 'draft');
     const latest = final.map((e) => e.createdAt.getTime()).sort((a, b) => b - a)[0];
     return [
       requirement.control.id,
