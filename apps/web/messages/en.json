@@ -183,6 +183,8 @@
     "URL_NOT_ALLOWED": "Enter a public website address, such as www.example.in. Addresses with a port, a password or inside a private network are not allowed.",
     "ORGANIZATION_REQUIRED": "Choose which organisation you are working in.",
     "ONBOARDING_INCOMPLETE": "Take the readiness check before you finish setting up.",
+    "EVIDENCE_NOT_FINAL": "Only proof marked final can be reviewed. Mark it final first.",
+    "EVIDENCE_APPROVED": "This proof is approved. Take the approval back before changing it.",
     "ORGANIZATION_LIMIT": "You have reached the limit of {limit} organisations you can run. Close one you no longer use, or contact us for more.",
     "API_KEY_LIMIT": "This organisation has reached the limit of {limit} active API keys. Revoke one you no longer use.",
     "CONNECTION_FAILED": "{reason, select, sign_in {{provider, select, github {GitHub did not accept the App ID and private key. Check that the key is the whole .pem file and that it belongs to this App.} other {Azure did not accept these details. Check the tenant ID, client ID and client secret, and that the secret has not expired.}}} subscription {{provider, select, github {Signing in worked, but the App cannot see anything. Check that it is installed on the organisation.} other {Signing in worked, but the app cannot see that subscription. Give the app the Reader role on it.}}} other {{provider, select, github {GitHub could not be reached. Try again in a moment.} other {Azure could not be reached. Try again in a moment.}}}}",
@@ -325,6 +327,9 @@
       "EVIDENCE_ADDED": "Proof added",
       "EVIDENCE_REMOVED": "Proof removed",
       "EVIDENCE_STATUS_CHANGED": "Proof marked draft or final",
+      "EVIDENCE_APPROVED": "Proof approved",
+      "EVIDENCE_APPROVAL_REMOVED": "Proof approval taken back",
+      "EVIDENCE_CHANGES_REQUESTED": "Changes requested on proof",
       "PROOF_REQUIREMENT_ADDED": "Proof requirement added",
       "PROOF_REQUIREMENT_EDITED": "Proof requirement changed",
       "PROOF_REQUIREMENT_ARCHIVED": "Proof requirement archived",
@@ -419,6 +424,9 @@
       "EVIDENCE_ADDED": "Added proof {proof} to {controlId} ({title})",
       "EVIDENCE_REMOVED": "Removed proof {proof} from {controlId} ({title})",
       "EVIDENCE_STATUS_CHANGED": "Marked proof {proof} as {status} on {controlId} ({title})",
+      "EVIDENCE_APPROVED": "Approved proof {proof} on {controlId} ({title})",
+      "EVIDENCE_APPROVAL_REMOVED": "Took back the approval of proof {proof} on {controlId} ({title})",
+      "EVIDENCE_CHANGES_REQUESTED": "Asked for changes to proof {proof} on {controlId} ({title})",
       "PROOF_REQUIREMENT_ADDED": "Added the proof requirement {proof} to {controlId} ({title})",
       "PROOF_REQUIREMENT_EDITED": "Changed the proof requirement {proof} on {controlId} ({title})",
       "PROOF_REQUIREMENT_ARCHIVED": "Archived the proof requirement {proof} on {controlId} ({title})",
@@ -872,8 +880,26 @@
       "addedBy": "Added by {name} on {date}",
       "status": {
         "draft": "Draft",
-        "final": "Final"
+        "final": "Final",
+        "approved": "Approved"
       },
+      "approvedBy": "Approved by {name} on {date}",
+      "approve": "Approve",
+      "approveTitle": "Approve “{title}”?",
+      "approveBody": "This records your name and today’s date as the approver. You can take the approval back.",
+      "approveConfirm": "Approve",
+      "review": "Review",
+      "reviewTitle": "Review proof",
+      "reviewDescription": "Tick the proof you looked at. Approve accepts it. Request changes sends it back to its author as a draft, with your comment.",
+      "reviewComment": "Comment",
+      "reviewCommentHint": "Needed to request changes. Everyone who can see the proof can read it.",
+      "requestChanges": "Request changes",
+      "changesRequestedBy": "Changes requested by {name} on {date}",
+      "reviewCommentBy": "Comment from {name} on {date}",
+      "takeBack": "Take back approval",
+      "takeBackTitle": "Take back the approval of “{title}”?",
+      "takeBackBody": "The proof goes back to final, and no one is named as its approver.",
+      "takeBackConfirm": "Take back",
       "markFinal": "Mark as final",
       "markDraft": "Mark as draft",
       "kinds": {
@@ -1324,6 +1350,7 @@
       "draft": "Controls with drafts ({count})",
       "due": "Controls due again ({count})",
       "provided": "Controls complete ({count})",
+      "approved": "Controls with approved proof ({count})",
       "overdue": "Controls with overdue ({count})",
       "overview": "Overview",
       "mappings": "Mappings"
@@ -1373,7 +1400,7 @@
     },
     "settings": {
       "title": "Who and when",
-      "description": "Who collects this proof, how often it is needed, and when it is first due. Changes save as you make them.",
+      "description": "Changes save as you make them.",
       "status": "Status",
       "overdue": "Overdue",
       "nextDue": "Next due: {date}",
@@ -1398,8 +1425,24 @@
       "noPolicies": "No policy covers this control yet."
     },
     "control": {
-      "showing": "Proof asked for by this control. Add what an auditor would want to see.",
-      "fallback": "Control",
+      "proofTitle": "Proof",
+      "proofDescription": "What the company must be able to show for this control, and what has been given.",
+      "standsTitle": "Where this control stands",
+      "stands": {
+        "policies": "{approved} of {total} policies approved",
+        "noPolicies": "No policy covers it yet",
+        "proof": "{provided} of {required} proof requirements met",
+        "noProof": "No proof requirements yet"
+      },
+      "policies": {
+        "title": "Policies",
+        "description": "The written documents that cover this control.",
+        "empty": "No policy covers this control yet.",
+        "change": "Change policies",
+        "changeTitle": "Change the policies for this control",
+        "save": "Save",
+        "cancel": "Cancel"
+      },
       "tabs": {
         "requirements": "Requirements ({count})",
         "other": "Other proof ({count})",

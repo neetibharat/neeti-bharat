@@ -5,7 +5,7 @@ import {
   EVIDENCE_FILE_MAX_BYTES,
   EVIDENCE_FILE_NAME_MAX_LENGTH,
   EVIDENCE_NOTE_MAX_LENGTH,
-  EVIDENCE_STATUSES,
+  EVIDENCE_WORKING_STATUSES,
   EVIDENCE_TITLE_MAX_LENGTH,
   EVIDENCE_URL_MAX_LENGTH,
 } from '@neeti-bharat/shared';
@@ -20,7 +20,7 @@ const proofRequirementId = id(
 const title = z.string().trim().min(1).max(EVIDENCE_TITLE_MAX_LENGTH);
 
 const status = z
-  .enum(EVIDENCE_STATUSES)
+  .enum(EVIDENCE_WORKING_STATUSES)
   .optional()
   .describe(
     'Leave out for final proof. Use draft for anything unfinished or edited: a draft does not count as proof until a person marks it final.',

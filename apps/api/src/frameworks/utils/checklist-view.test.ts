@@ -41,7 +41,9 @@ describe('controlView', () => {
   it('starts owned by the primary policy’s owner, with its policies named', () => {
     const view = controlView(row(), policies, {});
     expect(view).toMatchObject({ status: 'not_started', ownerRole: 'DPO', ownerIsDefault: true });
-    expect(view.policies).toEqual([{ id: 'P08', title: 'Incident Response Policy' }]);
+    expect(view.policies).toEqual([
+      { id: 'P08', title: 'Incident Response Policy', status: 'draft' },
+    ]);
   });
 
   it('uses the stored owner, and names who holds it', () => {
@@ -166,10 +168,13 @@ describe('buildChecklist', () => {
 });
 
 const NOW = new Date('2026-11-10T00:00:00Z');
-const given = (daysAgo: number) => ({ createdAt: new Date(NOW.getTime() - daysAgo * 86_400_000) });
+const given = (daysAgo: number, status: 'final' | 'approved' = 'final') => ({
+  createdAt: new Date(NOW.getTime() - daysAgo * 86_400_000),
+  status,
+});
 const requirement = (
   id: string,
-  evidence: { createdAt: Date }[],
+  evidence: { createdAt: Date; status: 'final' | 'approved' }[],
   frequency = 'yearly',
   drafts = 0,
 ) => ({
@@ -220,6 +225,21 @@ describe('proof requirements and status', () => {
     });
     expect(proofItems([renewing], policiesWith('approved'), {}, NOW)[0]!.status).toBe('draft');
     expect(tallyProof(renewing, NOW)).toMatchObject({ provided: 0, drafts: 1 });
+  });
+
+  it('marks a requirement approved only when it is provided and all of its proof is approved', () => {
+    const approvedOf = (...evidence: ReturnType<typeof given>[]) =>
+      proofItems(
+        [row({ proofRequirements: [requirement('a', evidence)] })],
+        policiesWith('approved'),
+        {},
+        NOW,
+      )[0]!.approved;
+    expect(approvedOf(given(5, 'approved'), given(9, 'approved'))).toBe(true);
+    expect(approvedOf(given(5, 'approved'), given(9))).toBe(false);
+    expect(approvedOf(given(5))).toBe(false);
+    expect(approvedOf()).toBe(false);
+    expect(approvedOf(given(500, 'approved'))).toBe(false);
   });
 
   it('is done only when every requirement is provided and the policies are approved', () => {

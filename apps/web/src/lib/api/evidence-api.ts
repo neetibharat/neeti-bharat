@@ -3,7 +3,8 @@ import type {
   EvidenceDownloadResponse,
   EvidenceListResponse,
   EvidenceResponse,
-  EvidenceStatus,
+  EvidenceWorkingStatus,
+  ReviewEvidenceRequest,
   ProofByControlResponse,
   ProofOverviewResponse,
   ProofRequirementDetailResponse,
@@ -57,12 +58,34 @@ export const evidenceStatusApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     setEvidenceStatus: build.mutation<
       EvidenceResponse,
-      { controlId: string; evidenceId: string; status: EvidenceStatus }
+      { controlId: string; evidenceId: string; status: EvidenceWorkingStatus }
     >({
       query: ({ controlId, evidenceId, status }) => ({
         url: `/controls/${controlId}/evidence/${evidenceId}/status`,
         method: 'PUT',
         body: { status },
+      }),
+      invalidatesTags: [...CHANGES.proof],
+    }),
+    reviewEvidence: build.mutation<
+      EvidenceResponse[],
+      { controlId: string } & ReviewEvidenceRequest
+    >({
+      query: ({ controlId, ...body }) => ({
+        url: `/controls/${controlId}/evidence/review`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [...CHANGES.proof],
+    }),
+    setEvidenceApproval: build.mutation<
+      EvidenceResponse,
+      { controlId: string; evidenceId: string; approved: boolean }
+    >({
+      query: ({ controlId, evidenceId, approved }) => ({
+        url: `/controls/${controlId}/evidence/${evidenceId}/approval`,
+        method: 'PUT',
+        body: { approved },
       }),
       invalidatesTags: [...CHANGES.proof],
     }),
@@ -74,7 +97,7 @@ export const evidenceFileApi = baseApi.injectEndpoints({
     // A multipart form: the browser sets the content type, with the boundary, itself.
     addEvidenceFile: build.mutation<
       EvidenceResponse,
-      { controlId: string; file: File; proofRequirementId?: string; status?: EvidenceStatus }
+      { controlId: string; file: File; proofRequirementId?: string; status?: EvidenceWorkingStatus }
     >({
       query: ({ controlId, file, proofRequirementId, status }) => {
         const body = new FormData();
@@ -134,7 +157,11 @@ export const {
   useRemoveEvidenceMutation,
 } = evidenceApi;
 
-export const { useSetEvidenceStatusMutation } = evidenceStatusApi;
+export const {
+  useSetEvidenceStatusMutation,
+  useSetEvidenceApprovalMutation,
+  useReviewEvidenceMutation,
+} = evidenceStatusApi;
 
 export const { useAddEvidenceFileMutation, useDownloadEvidenceMutation } = evidenceFileApi;
 

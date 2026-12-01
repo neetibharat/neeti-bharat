@@ -5,6 +5,7 @@ import type { ProofRequirementResponse } from '@neeti-bharat/shared';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/base/button/button';
 import { ConfirmDialog } from '@/components/base/confirm-dialog/confirm-dialog';
+import { Tooltip } from '@/components/base/tooltip/tooltip';
 import { Modal } from '@/components/base/modal/modal';
 import { RequirementForm } from '@/components/proof/requirement-form';
 import { useRouter } from '@/i18n/navigation';
@@ -16,8 +17,6 @@ export function RequirementActions(props: {
   controlId: string;
 }) {
   const t = useTranslations('frameworks.proof');
-  const router = useRouter();
-  const [archive] = useArchiveRequirementMutation();
 
   return (
     <div className="flex items-center gap-2">
@@ -32,24 +31,35 @@ export function RequirementActions(props: {
       >
         {(close) => <Editing requirement={props.requirement} onDone={close} />}
       </Modal>
-      <ConfirmDialog
-        trigger={
-          <Button color="secondary" iconLeading={IconArchive}>
-            {t('archive')}
-          </Button>
-        }
-        title={t('archiveTitle', { title: props.requirement.title })}
-        description={t('archiveBody')}
-        confirmLabel={t('archive')}
-        onConfirm={async () => {
-          const result = await archive(props.requirement.id);
-          if (!('error' in result)) {
-            router.push(`/proof?control=${encodeURIComponent(props.controlId)}`);
-          }
-          return result;
-        }}
-      />
+      <ArchiveButton requirement={props.requirement} controlId={props.controlId} />
     </div>
+  );
+}
+
+/** An icon beside Change: archiving is rarer, so it is quieter. It goes back to the control's list. */
+function ArchiveButton(props: { requirement: ProofRequirementResponse; controlId: string }) {
+  const t = useTranslations('frameworks.proof');
+  const router = useRouter();
+  const [archive] = useArchiveRequirementMutation();
+
+  return (
+    <ConfirmDialog
+      trigger={
+        <Tooltip label={t('archive')}>
+          <Button color="tertiary" isIconOnly iconLeading={IconArchive} aria-label={t('archive')} />
+        </Tooltip>
+      }
+      title={t('archiveTitle', { title: props.requirement.title })}
+      description={t('archiveBody')}
+      confirmLabel={t('archive')}
+      onConfirm={async () => {
+        const result = await archive(props.requirement.id);
+        if (!('error' in result)) {
+          router.push(`/proof?control=${encodeURIComponent(props.controlId)}`);
+        }
+        return result;
+      }}
+    />
   );
 }
 

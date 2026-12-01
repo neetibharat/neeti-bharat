@@ -44,7 +44,8 @@ const matches = (item: ProofItemResponse, query: ProofListQuery): boolean =>
   NARROWINGS.every((narrows) => narrows(item, query));
 
 const inTab = (item: ProofItemResponse, tab: ProofTab): boolean =>
-  tab === 'all' || (tab === 'overdue' ? item.overdue : item.status === tab);
+  tab === 'all' ||
+  (tab === 'overdue' ? item.overdue : tab === 'approved' ? item.approved : item.status === tab);
 
 function countsOf(items: ProofItemResponse[]): ProofCounts {
   return {
@@ -54,6 +55,7 @@ function countsOf(items: ProofItemResponse[]): ProofCounts {
     draft: items.filter((item) => item.status === 'draft').length,
     due: items.filter((item) => item.status === 'due').length,
     provided: items.filter((item) => item.status === 'provided').length,
+    approved: items.filter((item) => item.approved).length,
   };
 }
 

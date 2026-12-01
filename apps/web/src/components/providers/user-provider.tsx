@@ -20,6 +20,6 @@ export function UserProvider({ user, children }: { user: SessionUser; children: 
 export const useCurrentUser = (): SessionUser | null => useContext(UserContext);
 
 /** What the signed-in person may do. Without a person, nothing. */
-export function useCan(): { canEdit: boolean; isAdmin: boolean } {
+export function useCan(): { canEdit: boolean; isAdmin: boolean; canApprove: boolean } {
   return permissionsOf(useCurrentUser());
 }

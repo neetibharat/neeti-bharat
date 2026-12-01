@@ -4,7 +4,7 @@ import type { FileStorage } from '../../core/storage/file-storage';
 import { MemoryFileStorage } from '../../core/storage/memory-file-storage';
 import type { ActivityService } from '../../activity/services/activity.service';
 import type { ControlRepository, ControlWithLinks } from '../repositories/control.repository';
-import type { EvidenceRepository } from '../repositories/evidence.repository';
+import type { EvidenceRepository, Review } from '../repositories/evidence.repository';
 import type { ProofRequirementRepository } from '../repositories/proof-requirement.repository';
 import { runInOrganization } from '../../core/org/org-context';
 import { EvidenceService } from './evidence.service';
@@ -74,6 +74,20 @@ function build(
     setStatus: vi
       .fn()
       .mockImplementation(async (_id: string, status: string) => ({ ...row, status })),
+    approve: vi.fn().mockImplementation(async (_id: string, review: Review) => ({
+      ...row,
+      status: 'approved',
+      approvedByName: review.byName,
+      approvedAt: review.at,
+      reviewNote: review.comment,
+    })),
+    requestChanges: vi.fn().mockImplementation(async (_id: string, review: Review) => ({
+      ...row,
+      status: 'draft',
+      reviewNote: review.comment,
+      reviewedByName: review.byName,
+    })),
+    unapprove: vi.fn().mockImplementation(async () => ({ ...row, status: 'final' })),
     delete: vi.fn().mockResolvedValue(row),
   } as unknown as EvidenceRepository;
   const requirementRepo = {
@@ -396,5 +410,153 @@ describe('EvidenceService.setStatus', () => {
     await expect(
       archived.service.setStatus('DPDP-R6-01', 'e1', { status: 'draft' }, actor),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('EvidenceService.setApproval', () => {
+  const reviewer = { id: 'u2', label: 'Meera' };
+
+  it('approves final proof, naming who approved it and when, and records it', async () => {
+    const { service, evidence, activity } = build();
+    const saved = await service.setApproval('DPDP-R6-01', 'e1', { approved: true }, reviewer);
+    expect(evidence.approve).toHaveBeenCalledWith('e1', {
+      byName: 'Meera',
+      at: expect.any(Date),
+      comment: null,
+    });
+    expect(saved).toMatchObject({ status: 'approved', approvedByName: 'Meera' });
+    expect(activity.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'EVIDENCE_APPROVED',
+        details: expect.objectContaining({ proof: 'Config export' }),
+      }),
+    );
+  });
+
+  it('refuses to approve a draft: its author has to mark it final first', async () => {
+    const { service, evidence } = build();
+    vi.mocked(evidence.findOne).mockResolvedValue({ ...row, status: 'draft' } as never);
+    await expect(
+      service.setApproval('DPDP-R6-01', 'e1', { approved: true }, reviewer),
+    ).rejects.toMatchObject({ code: 'EVIDENCE_NOT_FINAL' });
+    expect(evidence.approve).not.toHaveBeenCalled();
+  });
+
+  it('takes an approval back, and records it', async () => {
+    const { service, evidence, activity } = build();
+    vi.mocked(evidence.findOne).mockResolvedValue({ ...row, status: 'approved' } as never);
+    const saved = await service.setApproval('DPDP-R6-01', 'e1', { approved: false }, reviewer);
+    expect(evidence.unapprove).toHaveBeenCalledWith('e1');
+    expect(saved.status).toBe('final');
+    expect(activity.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'EVIDENCE_APPROVAL_REMOVED' }),
+    );
+  });
+
+  it('changes nothing, and logs nothing, when the proof is already as asked', async () => {
+    const { service, evidence, activity } = build();
+    await service.setApproval('DPDP-R6-01', 'e1', { approved: false }, reviewer);
+    expect(evidence.unapprove).not.toHaveBeenCalled();
+    expect(activity.record).not.toHaveBeenCalled();
+  });
+
+  it('keeps approved proof from being marked draft or final until the approval is taken back', async () => {
+    const { service, evidence } = build();
+    vi.mocked(evidence.findOne).mockResolvedValue({ ...row, status: 'approved' } as never);
+    await expect(
+      service.setStatus('DPDP-R6-01', 'e1', { status: 'draft' }, actor),
+    ).rejects.toMatchObject({ code: 'EVIDENCE_APPROVED' });
+    expect(evidence.setStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe('EvidenceService.review', () => {
+  const reviewer = { id: 'u2', label: 'Meera' };
+  const other = { ...row, id: 'e2', title: 'Second' };
+
+  /** Two pieces of proof on the control, both in the given status. */
+  function withProof(status: string) {
+    const built = build();
+    const rows: Record<string, unknown> = {
+      e1: { ...row, status },
+      e2: { ...other, status },
+    };
+    vi.mocked(built.evidence.findOne).mockImplementation(
+      async (id: string) => (rows[id] ?? null) as never,
+    );
+    return built;
+  }
+
+  it('approves several pieces of proof at once, with the comment, and records each', async () => {
+    const { service, evidence, activity } = withProof('final');
+    const saved = await service.review(
+      'DPDP-R6-01',
+      { decision: 'approve', evidenceIds: ['e1', 'e2'], comment: 'Looks right' },
+      reviewer,
+    );
+    expect(saved).toHaveLength(2);
+    expect(evidence.approve).toHaveBeenCalledTimes(2);
+    expect(evidence.approve).toHaveBeenCalledWith('e1', {
+      byName: 'Meera',
+      at: expect.any(Date),
+      comment: 'Looks right',
+    });
+    expect(activity.record).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves proof that is already approved as it is when approving', async () => {
+    const { service, evidence, activity } = withProof('approved');
+    const saved = await service.review(
+      'DPDP-R6-01',
+      { decision: 'approve', evidenceIds: ['e1'] },
+      reviewer,
+    );
+    expect(saved[0]!.status).toBe('approved');
+    expect(evidence.approve).not.toHaveBeenCalled();
+    expect(activity.record).not.toHaveBeenCalled();
+  });
+
+  it('sends proof back as drafts with the comment, even proof that was approved', async () => {
+    const { service, evidence, activity } = withProof('approved');
+    const saved = await service.review(
+      'DPDP-R6-01',
+      { decision: 'request_changes', evidenceIds: ['e1'], comment: 'Cover the whole year' },
+      reviewer,
+    );
+    expect(evidence.requestChanges).toHaveBeenCalledWith('e1', {
+      byName: 'Meera',
+      at: expect.any(Date),
+      comment: 'Cover the whole year',
+    });
+    expect(saved[0]).toMatchObject({ status: 'draft', reviewNote: 'Cover the whole year' });
+    expect(activity.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'EVIDENCE_CHANGES_REQUESTED' }),
+    );
+  });
+
+  it('does not put the comment in the activity log, which can never be edited', async () => {
+    const { service, activity } = withProof('final');
+    await service.review(
+      'DPDP-R6-01',
+      { decision: 'request_changes', evidenceIds: ['e1'], comment: 'Ask Ravi about his case' },
+      reviewer,
+    );
+    expect(JSON.stringify(vi.mocked(activity.record).mock.calls)).not.toContain('Ravi');
+  });
+
+  it('changes nothing at all when any item is a draft or does not exist', async () => {
+    const { service, evidence, activity } = withProof('final');
+    await expect(
+      service.review('DPDP-R6-01', { decision: 'approve', evidenceIds: ['e1', 'nope'] }, reviewer),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const drafts = withProof('draft');
+    await expect(
+      drafts.service.review('DPDP-R6-01', { decision: 'approve', evidenceIds: ['e1'] }, reviewer),
+    ).rejects.toMatchObject({ code: 'EVIDENCE_NOT_FINAL' });
+    for (const touched of [evidence, drafts.evidence]) {
+      expect(touched.approve).not.toHaveBeenCalled();
+      expect(touched.requestChanges).not.toHaveBeenCalled();
+    }
+    expect(activity.record).not.toHaveBeenCalled();
   });
 });

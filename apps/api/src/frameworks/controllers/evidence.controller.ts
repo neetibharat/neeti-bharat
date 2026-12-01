@@ -33,6 +33,12 @@ import {
   addEvidenceSchema,
   type AddEvidenceFileInput,
   type AddEvidenceInput,
+  ReviewEvidenceDto,
+  reviewEvidenceSchema,
+  type ReviewEvidenceInput,
+  SetEvidenceApprovalDto,
+  setEvidenceApprovalSchema,
+  type SetEvidenceApprovalInput,
   SetEvidenceStatusDto,
   setEvidenceStatusSchema,
   type SetEvidenceStatusInput,
@@ -114,6 +120,38 @@ export class EvidenceController {
     @Session() session: UserSession,
   ): Promise<EvidenceResponse> {
     return this.service.setStatus(controlId, evidenceId, body, actorOf(session.user));
+  }
+
+  // Declared before the `:evidenceId` routes, which would otherwise take "review" for an id.
+  @Post('review')
+  @Roles(['admin', 'auditor'])
+  @ApiOperation({
+    summary:
+      'Approve several pieces of proof of a control, or send them back as drafts with a comment. All or nothing (admin and auditor)',
+  })
+  @ApiBody({ type: ReviewEvidenceDto })
+  review(
+    @Param('controlId') controlId: string,
+    @Body(new ZodValidationPipe(reviewEvidenceSchema)) body: ReviewEvidenceInput,
+    @Session() session: UserSession,
+  ): Promise<EvidenceResponse[]> {
+    return this.service.review(controlId, body, actorOf(session.user));
+  }
+
+  @Put(':evidenceId/approval')
+  @Roles(['admin', 'auditor'])
+  @ApiOperation({
+    summary:
+      'Approve a piece of final proof, or take the approval back. The only change an auditor may make (admin and auditor)',
+  })
+  @ApiBody({ type: SetEvidenceApprovalDto })
+  setApproval(
+    @Param('controlId') controlId: string,
+    @Param('evidenceId') evidenceId: string,
+    @Body(new ZodValidationPipe(setEvidenceApprovalSchema)) body: SetEvidenceApprovalInput,
+    @Session() session: UserSession,
+  ): Promise<EvidenceResponse> {
+    return this.service.setApproval(controlId, evidenceId, body, actorOf(session.user));
   }
 
   @Delete(':evidenceId')

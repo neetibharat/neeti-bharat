@@ -22,6 +22,7 @@ const counts = (all: number, provided: number): ProofCounts => ({
   missing: all - provided,
   draft: 0,
   due: 0,
+  approved: 0,
 });
 
 describe('rule stats', () => {

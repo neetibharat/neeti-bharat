@@ -17,6 +17,21 @@ export interface NewEvidence {
   addedByName: string;
 }
 
+/** A reviewer's decision about one piece of proof. */
+export interface Review {
+  byName: string;
+  at: Date;
+  comment: string | null;
+}
+
+const NO_REVIEW = { reviewNote: null, reviewedByName: null, reviewedAt: null };
+
+const reviewColumns = (review: Review) => ({
+  reviewNote: review.comment,
+  reviewedByName: review.byName,
+  reviewedAt: review.at,
+});
+
 @Injectable()
 export class EvidenceRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -55,8 +70,38 @@ export class EvidenceRepository {
     return this.prisma.db.evidence.create({ data: { ...data, ...fileColumns, ...orgOwned() } });
   }
 
+  /** The author marks proof draft or final. Marking it again settles whatever the reviewer asked for. */
   setStatus(id: string, status: EvidenceStatus): Promise<Evidence> {
-    return this.prisma.db.evidence.update({ where: { id }, data: { status } });
+    return this.prisma.db.evidence.update({ where: { id }, data: { status, ...NO_REVIEW } });
+  }
+
+  /** Records who approved a piece of proof, and when, with the reviewer's comment if there is one. */
+  approve(id: string, review: Review): Promise<Evidence> {
+    return this.prisma.db.evidence.update({
+      where: { id },
+      data: {
+        status: 'approved',
+        approvedByName: review.byName,
+        approvedAt: review.at,
+        ...reviewColumns(review),
+      },
+    });
+  }
+
+  /** Sends proof back to its author as a draft, with what needs changing. Any approval is cleared. */
+  requestChanges(id: string, review: Review): Promise<Evidence> {
+    return this.prisma.db.evidence.update({
+      where: { id },
+      data: { status: 'draft', approvedByName: null, approvedAt: null, ...reviewColumns(review) },
+    });
+  }
+
+  /** Takes an approval back: the proof is final again, and nobody is named as its approver or reviewer. */
+  unapprove(id: string): Promise<Evidence> {
+    return this.prisma.db.evidence.update({
+      where: { id },
+      data: { status: 'final', approvedByName: null, approvedAt: null, ...NO_REVIEW },
+    });
   }
 
   delete(id: string): Promise<Evidence> {

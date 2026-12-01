@@ -20,7 +20,7 @@ const requirement = (id: string, over: Record<string, unknown> = {}) => ({
   frequency: 'yearly' as const,
   dueDate: null as Date | null,
   assignee: null as { id: string; name: string } | null,
-  evidence: [] as { createdAt: Date }[],
+  evidence: [] as { createdAt: Date; status: 'final' | 'approved' }[],
   _count: { evidence: 0 },
   ...over,
 });
@@ -71,7 +71,9 @@ describe('proof work', () => {
     const items = myWorkItems(input({ controls: [control()] }));
     expect(items.map((i) => [i.kind, i.id, i.context])).toEqual([['proof', 'a', 'Encryption']]);
     const given = control({
-      proofRequirements: [requirement('a', { evidence: [{ createdAt: daysAgo(5) }] })],
+      proofRequirements: [
+        requirement('a', { evidence: [{ createdAt: daysAgo(5), status: 'final' }] }),
+      ],
     });
     expect(myWorkItems(input({ controls: [given] }))).toEqual([]);
   });
