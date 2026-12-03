@@ -154,6 +154,9 @@ model Organization {
   trainings                Training[]
   policyAcceptances        PolicyAcceptance[]
   trainingCompletions      TrainingCompletion[]
+  trainingSlides           TrainingSlide[]
+  trainingQuestions        TrainingQuestion[]
+  trainingAttempts         TrainingAttempt[]
   notificationRoleDefaults NotificationRoleDefault[]
 
   @@map("organizations")
@@ -1046,10 +1049,21 @@ model Training {
   url            String?
   /// Taken again each year: a completion lapses after 365 days.
   repeatsYearly  Boolean              @default(false)
+  /// What people are told before they start the course on the public link.
+  intro          String?
+  /// The share of the questions, in percent, that has to be right to pass the course.
+  passMark       Int                  @default(80)
+  /// The secret part of the public link. It is made when the link is first turned on, and replaced to cancel the old link.
+  shareToken     String?              @unique
+  /// Whether the public link works.
+  shareOn        Boolean              @default(false)
   archivedAt     DateTime?            @db.Timestamptz(3)
   createdAt      DateTime             @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime             @updatedAt @db.Timestamptz(3)
   completions    TrainingCompletion[]
+  slides         TrainingSlide[]
+  questions      TrainingQuestion[]
+  attempts       TrainingAttempt[]
 
   @@unique([organizationId, name])
   @@map("trainings")
@@ -1085,4 +1099,69 @@ model PolicyAcceptance {
   @@unique([policyId, personId])
   @@index([personId])
   @@map("policy_acceptances")
+}
+
+/// One slide of a training's course, kept as an image. Slides show in the order of `position`.
+model TrainingSlide {
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  id             String       @id @default(uuid(7))
+  trainingId     String
+  training       Training     @relation(fields: [trainingId], references: [id])
+  position       Int
+  /// Where the image is kept in storage. Never sent to the web.
+  fileKey        String
+  fileName       String
+  fileType       String
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([trainingId, position])
+  @@map("training_slides")
+}
+
+/// One question at the end of a course. It has a few answers and exactly one of them is right.
+model TrainingQuestion {
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  id             String       @id @default(uuid(7))
+  trainingId     String
+  training       Training     @relation(fields: [trainingId], references: [id])
+  position       Int
+  text           String
+  options        String[]
+  /// Which of `options` is right, counting from 0.
+  correctIndex   Int
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([trainingId, position])
+  @@map("training_questions")
+}
+
+/// One person's run through a course on the public link: who, how far they got in the slides and how they did.
+model TrainingAttempt {
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  id             String       @id @default(uuid(7))
+  trainingId     String
+  training       Training     @relation(fields: [trainingId], references: [id])
+  /// As typed, in lower case.
+  email          String
+  /// The person on the People list with this email when the course was passed, if there was one.
+  personId       String?
+  /// How many slides they have seen, and how many there were when they started.
+  slidesSeen     Int          @default(0)
+  slidesTotal    Int
+  startedAt      DateTime     @default(now()) @db.Timestamptz(3)
+  submittedAt    DateTime?    @db.Timestamptz(3)
+  /// How many answers were right, out of how many questions. Empty until the answers are sent.
+  score          Int?
+  total          Int?
+  passed         Boolean?
+  /// What was asked and what was answered, copied so the record stays true when the questions are changed later.
+  answers        Json?
+
+  @@index([trainingId, email])
+  @@index([trainingId, startedAt])
+  @@map("training_attempts")
 }

@@ -7,6 +7,7 @@ import { AiClient } from '../../src/ai/providers/ai-client';
 import { AzureConnector } from '../../src/connections/providers/azure/azure-api';
 import { GithubConnector } from '../../src/connections/providers/github/github-api';
 import { MailService, type MailMessage } from '../../src/core/mail/mail.service';
+import { FileStorage } from '../../src/core/storage/file-storage';
 import { tmpdir } from 'node:os';
 import { PrismaService } from '../../src/core/prisma/prisma.service';
 import { ConnectionScheduleService } from '../../src/connections/services/connection-schedule.service';
@@ -138,12 +139,15 @@ export interface TestApp {
  * developer's own settings, and their own database, take over from the ones made for the test. So it is loaded from
  * a directory where no such file exists.
  */
-async function compileApp(inbox: MailMessage[]) {
+async function compileApp(inbox: MailMessage[], storage?: FileStorage) {
   const here = process.cwd();
   process.chdir(tmpdir());
   try {
     const { AppModule } = await import('../../src/app.module.js');
-    return await Test.createTestingModule({ imports: [AppModule] })
+    const builder = Test.createTestingModule({ imports: [AppModule] });
+    // Files are kept in memory when a test brings its own storage, and nowhere when it does not.
+    if (storage) builder.overrideProvider(FileStorage).useValue(storage);
+    return await builder
       // Microsoft is replaced by a fake that answers from a table, so no test leaves the machine.
       .overrideProvider(AzureConnector)
       .useValue(azureConnector)
@@ -217,14 +221,17 @@ function readRoutesOf(app: INestApplication): string[] {
 }
 
 /** Starts the real API on a database of its own, with the email replaced by one that keeps what it is asked to send. */
-/** `env` sets or overrides what the app reads, for a test that needs a service switched on. */
-export async function startTestApp(env: Record<string, string> = {}): Promise<TestApp> {
+/** `env` sets or overrides what the app reads, for a test that needs a service switched on. `storage` stands in for the file store. */
+export async function startTestApp(
+  env: Record<string, string> = {},
+  storage?: FileStorage,
+): Promise<TestApp> {
   const database: TestDatabase = await createTestDatabase();
   useTestEnvironment(database.url, env);
   const inbox: MailMessage[] = [];
   let moduleRef: Awaited<ReturnType<typeof compileApp>>;
   try {
-    moduleRef = await compileApp(inbox);
+    moduleRef = await compileApp(inbox, storage);
     await assertUsesTestDatabase(moduleRef.get(PrismaService), database.url);
   } catch (error) {
     // Nothing is running yet that would remove the database, so it goes now.

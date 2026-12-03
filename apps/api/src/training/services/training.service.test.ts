@@ -77,11 +77,11 @@ describe('TrainingService.complete', () => {
 });
 
 describe('TrainingService.addStarters', () => {
-  it('adds each suggested training the company does not have yet', async () => {
+  it('adds the suggested training when the company does not have it yet', async () => {
     const { service, trainings } = build();
     (trainings.findAll as unknown) = vi.fn().mockResolvedValue([]);
     (trainings.countPeople as unknown) = vi.fn().mockResolvedValue(0);
     await service.addStarters(actor);
-    expect(trainings.create).toHaveBeenCalledTimes(4);
+    expect(trainings.create).toHaveBeenCalledTimes(1);
   });
 });

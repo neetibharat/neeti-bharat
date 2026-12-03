@@ -37,5 +37,6 @@ export * from './requests.js';
 export * from './roles.js';
 export * from './policy-acceptance.js';
 export * from './training.js';
+export * from './training-course.js';
 export * from './vendors.js';
 export * from './website-check.js';

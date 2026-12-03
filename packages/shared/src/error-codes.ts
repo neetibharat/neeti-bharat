@@ -39,6 +39,9 @@ export const ERROR_CODES = [
   'NOTHING_TO_CHECK',
   'FILE_UNREADABLE',
   'FILE_TOO_LONG',
+  'COURSE_NOT_READY',
+  'COURSE_SLIDES_UNFINISHED',
+  'COURSE_ALREADY_SUBMITTED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
