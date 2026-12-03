@@ -86,7 +86,7 @@ The email is not checked. Anyone with the link can type any address, so share it
 3. **The questions.** They open on the last slide, with **Continue to the questions**. The API refuses them until every slide has been seen, and never sends the right answers. Sending is possible once every question is answered.
 4. **The result.** The score and whether it passed. A try that falls short shows the score and the pass mark, and offers the questions again or the slides again.
 
-A run is kept against the email, in lower case. Coming back with the same email picks up the run that was not finished. Starting again after a run that was sent begins a new run, and skips the slides when they have not changed since. Every run is kept, so the Results tab shows each try.
+An email has one run, kept against it in lower case, so Results shows one row per person. Coming back with the same email picks up the run that was not finished. After a try that fell short, the same email can try again: the same run is opened again with its answers cleared, and the slides already seen are kept, so it goes straight to the questions. Results then shows the latest try, and the activity log keeps the score of each one. Once an email has passed, it cannot start again.
 
 ### What passing does
 

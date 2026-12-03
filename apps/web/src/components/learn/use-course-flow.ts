@@ -87,12 +87,12 @@ function useQuiz(ref: PublicRef) {
     return null;
   }
 
-  return { questions, result, load, send };
+  return { questions, result, load, send, forget: () => setResult(null) };
 }
 
 /**
  * Starts, or picks up where they left off: the slides if any are unseen, the questions if not. The email is kept so
- * that coming back needs no typing.
+ * that a second try needs no typing.
  */
 function useOpener(
   attempt: ReturnType<typeof useAttempt>,
@@ -106,13 +106,14 @@ function useOpener(
     const opened = await attempt.open(email.current);
     if ('error' in opened) return opened.error;
     saveEmail(email.current);
+    quiz.forget();
     if (opened.slidesSeen < opened.slidesTotal) return setStep('slides');
     const failed = await quiz.load(opened.attemptId);
     if (!failed) setStep('quiz');
     return failed;
   }
 
-  return { open };
+  return { open, again: () => open(email.current) };
 }
 
 /**
@@ -124,10 +125,12 @@ export function useCourseFlow(ref: PublicRef) {
   const { busy, problem, run } = useRunner();
   const attempt = useAttempt(ref);
   const quiz = useQuiz(ref);
-  const { open } = useOpener(attempt, quiz, setStep);
+  const { open, again } = useOpener(attempt, quiz, setStep);
 
   const finishSlides = () =>
     run(async () => {
+      // After a try that was sent, the questions are another try.
+      if (quiz.result) return again();
       await attempt.settle();
       const failed = await quiz.load(attempt.progress!.attemptId);
       if (!failed) setStep('quiz');
@@ -150,6 +153,7 @@ export function useCourseFlow(ref: PublicRef) {
     finishSlides,
     submit,
     begin: (address: string) => run(() => open(address)),
+    again: () => run(again),
     reviewSlides: () => setStep('slides'),
   };
 }
