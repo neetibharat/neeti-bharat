@@ -133,8 +133,6 @@ export interface CourseProgressResponse {
   attemptId: string;
   slidesSeen: number;
   slidesTotal: number;
-  /** The day they last passed it, if they have before. */
-  passedOn: string | null;
 }
 
 export interface SlideProgressRequest {

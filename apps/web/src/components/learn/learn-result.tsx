@@ -1,12 +1,9 @@
 'use client';
 
-import { IconCircleCheck, IconRefresh } from '@tabler/icons-react';
+import { IconCircleCheck } from '@tabler/icons-react';
 import type { CourseResultResponse } from '@neeti-bharat/shared';
 import { useTranslations } from 'next-intl';
-import { Alert } from '@/components/base/alert/alert';
-import { Button } from '@/components/base/button/button';
 import { Card } from '@/components/base/card/card';
-import { useErrorMessage } from '@/lib/hooks/use-error-message';
 
 /** A tick, green for a pass and quiet for anything less. */
 function ResultMark({ passed }: { passed: boolean }) {
@@ -23,33 +20,9 @@ function ResultMark({ passed }: { passed: boolean }) {
   );
 }
 
-/** The two ways on after a try that fell short. */
-function TryAgain(props: { busy: boolean; onAgain: () => void; onReview: () => void }) {
+/** How they did. The course is taken once, so this is the end whether it was a pass or not. */
+export function LearnResult({ result }: { result: CourseResultResponse }) {
   const t = useTranslations('learn.result');
-
-  return (
-    <div className="flex flex-wrap justify-center gap-2">
-      <Button iconLeading={IconRefresh} isLoading={props.busy} onPress={props.onAgain}>
-        {t('again')}
-      </Button>
-      <Button color="secondary" onPress={props.onReview}>
-        {t('review')}
-      </Button>
-    </div>
-  );
-}
-
-/** How they did. A pass is the end. Anything less shows the score and the pass mark, and lets them try again. */
-export function LearnResult(props: {
-  result: CourseResultResponse;
-  busy: boolean;
-  problem: unknown;
-  onAgain: () => void;
-  onReview: () => void;
-}) {
-  const { result } = props;
-  const t = useTranslations('learn.result');
-  const errorMessage = useErrorMessage();
 
   return (
     <Card>
@@ -64,10 +37,6 @@ export function LearnResult(props: {
         <p className="max-w-md text-body text-fg-muted">
           {t(result.passed ? 'passedBody' : 'failedBody', { passMark: result.passMark })}
         </p>
-        {props.problem ? <Alert tone="error">{errorMessage(props.problem)}</Alert> : null}
-        {!result.passed && (
-          <TryAgain busy={props.busy} onAgain={props.onAgain} onReview={props.onReview} />
-        )}
       </div>
     </Card>
   );

@@ -172,31 +172,28 @@ export class CourseRepository {
 
   // Runs through the course
 
-  startAttempt(data: {
+  /**
+   * Starts the run for this email. An email has one, so a second request made at the same moment finds the first
+   * instead of making another. Returns the run the email has, whichever request made it.
+   */
+  async startAttempt(data: {
     trainingId: string;
     email: string;
     personId: string | null;
-    slidesSeen: number;
     slidesTotal: number;
   }): Promise<TrainingAttempt> {
-    return this.prisma.db.trainingAttempt.create({
-      data: { ...data, organizationId: currentOrganizationId() },
+    await this.prisma.db.trainingAttempt.createMany({
+      data: [{ ...data, organizationId: currentOrganizationId() }],
+      skipDuplicates: true,
+    });
+    return this.prisma.db.trainingAttempt.findFirstOrThrow({
+      where: { trainingId: data.trainingId, email: data.email },
     });
   }
 
-  /** The newest run by this email, finished or not. */
-  latestAttempt(trainingId: string, email: string): Promise<TrainingAttempt | null> {
-    return this.prisma.db.trainingAttempt.findFirst({
-      where: { trainingId, email },
-      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
-    });
-  }
-
-  lastPass(trainingId: string, email: string): Promise<TrainingAttempt | null> {
-    return this.prisma.db.trainingAttempt.findFirst({
-      where: { trainingId, email, passed: true },
-      orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
-    });
+  /** The run this email has, finished or not. */
+  attemptOf(trainingId: string, email: string): Promise<TrainingAttempt | null> {
+    return this.prisma.db.trainingAttempt.findFirst({ where: { trainingId, email } });
   }
 
   findAttempt(trainingId: string, id: string): Promise<TrainingAttempt | null> {

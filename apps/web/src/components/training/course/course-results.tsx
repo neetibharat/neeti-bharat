@@ -11,7 +11,6 @@ import {
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Alert } from '@/components/base/alert/alert';
-import { Card } from '@/components/base/card/card';
 import { EmptyState } from '@/components/base/empty-state/empty-state';
 import { Input } from '@/components/base/input/input';
 import { Loading } from '@/components/base/loading/loading';
@@ -115,13 +114,18 @@ export function CourseResults({ trainingId }: { trainingId: string }) {
   });
 
   return (
-    <Card title={t('title')} description={t('description')}>
+    // No card around it: the table is already a box of its own.
+    <section className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-subtitle font-semibold text-fg">{t('title')}</h2>
+        <p className="text-label text-fg-muted">{t('description')}</p>
+      </div>
       <div className="flex flex-col gap-4">
         <ResultsFilters view={view} counts={data?.counts} />
         {error ? <Alert tone="error">{errorMessage(error)}</Alert> : null}
         {!error && !data && <Loading />}
         {data && <ResultsBody trainingId={trainingId} data={data} view={view} />}
       </div>
-    </Card>
+    </section>
   );
 }

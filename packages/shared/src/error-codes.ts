@@ -42,6 +42,7 @@ export const ERROR_CODES = [
   'COURSE_NOT_READY',
   'COURSE_SLIDES_UNFINISHED',
   'COURSE_ALREADY_SUBMITTED',
+  'COURSE_ALREADY_TAKEN',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

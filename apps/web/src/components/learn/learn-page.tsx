@@ -9,6 +9,7 @@ import { Loading } from '@/components/base/loading/loading';
 import { ProgressBar } from '@/components/base/progress-bar/progress-bar';
 import { useGetPublicCourseQuery, type PublicRef } from '@/lib/api/course-api';
 import { slidePercent } from '@/lib/learn';
+import { cx } from '@/lib/utils/cx';
 import { LearnQuiz } from './learn-quiz';
 import { LearnResult } from './learn-result';
 import { LearnSlides } from './learn-slides';
@@ -28,15 +29,19 @@ function slidesOf({ flow, course }: Pick<StepProps, 'flow' | 'course'>) {
 }
 
 /** The page around every step: a plain background, and the person's progress through the slides along the top. */
-function Frame({ top, children }: { top?: ReactNode; children: ReactNode }) {
+function Frame(props: { top?: ReactNode; wide?: boolean; children: ReactNode }) {
+  const { top, wide, children } = props;
+  // The slides use the width there is; everything else reads best in a narrow column.
+  const width = wide ? 'max-w-6xl' : 'max-w-3xl';
+
   return (
     <div className="min-h-screen bg-page">
       {top && (
         <div className="sticky top-0 z-10 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur">
-          <div className="mx-auto max-w-3xl">{top}</div>
+          <div className={cx('mx-auto', width)}>{top}</div>
         </div>
       )}
-      <main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8">{children}</main>
+      <main className={cx('mx-auto flex flex-col gap-4 px-4 py-8', width)}>{children}</main>
     </div>
   );
 }
@@ -108,17 +113,7 @@ function QuizStep({ flow }: StepProps) {
 }
 
 function ResultStep({ flow }: StepProps) {
-  if (!flow.quiz.result) return null;
-
-  return (
-    <LearnResult
-      result={flow.quiz.result}
-      busy={flow.busy}
-      problem={flow.problem}
-      onAgain={() => void flow.again()}
-      onReview={flow.reviewSlides}
-    />
-  );
+  return flow.quiz.result ? <LearnResult result={flow.quiz.result} /> : null;
 }
 
 /** The step the person is on. */
@@ -157,7 +152,10 @@ export function LearnPage(props: PublicRef) {
   const at = flow.step === 'slides' && shown > 0 ? shown : seen;
 
   return (
-    <Frame top={flow.step === 'welcome' ? undefined : <TopBar seen={at} total={total} />}>
+    <Frame
+      wide={flow.step === 'slides'}
+      top={flow.step === 'welcome' ? undefined : <TopBar seen={at} total={total} />}
+    >
       <Step flow={flow} course={data} onShow={setShown} />
     </Frame>
   );

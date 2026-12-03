@@ -1138,7 +1138,7 @@ model TrainingQuestion {
   @@map("training_questions")
 }
 
-/// One person's run through a course on the public link: who, how far they got in the slides and how they did.
+/// One person's run through a course on the public link: who, how far they got in the slides and how they did. An email takes a course once.
 model TrainingAttempt {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])
@@ -1161,7 +1161,7 @@ model TrainingAttempt {
   /// What was asked and what was answered, copied so the record stays true when the questions are changed later.
   answers        Json?
 
-  @@index([trainingId, email])
+  @@unique([trainingId, email])
   @@index([trainingId, startedAt])
   @@map("training_attempts")
 }
