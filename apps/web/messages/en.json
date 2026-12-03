@@ -194,6 +194,9 @@
     "AI_FEATURE_OFF": "This AI feature is not switched on. An admin can turn it on under Settings, AI help.",
     "NOTHING_TO_CHECK": "There is nothing here the AI can check. A picture, a scan or a link on its own has no text to read, and a policy that covers no control has nothing to be read against.",
     "FILE_UNREADABLE": "No text could be read from this file. A scan is a picture, so it has no text to read. Try a copy saved from the original document.",
+    "COURSE_NOT_READY": "This training is not ready yet. Ask whoever sent you the link.",
+    "COURSE_SLIDES_UNFINISHED": "Look through all the slides before you answer the questions.",
+    "COURSE_ALREADY_SUBMITTED": "These answers were already sent.",
     "FILE_TOO_LONG": "This file has far more text than a policy does. Check that it is the right file."
   },
   "comingSoon": {
@@ -371,6 +374,10 @@
       "TRAINING_RESTORED": "Training brought back",
       "TRAINING_COMPLETED": "Training completed",
       "TRAINING_REOPENED": "Training taken back",
+      "TRAINING_COURSE_EDITED": "Course changed",
+      "TRAINING_LINK_CHANGED": "Course link changed",
+      "TRAINING_COURSE_PASSED": "Course passed",
+      "TRAINING_COURSE_FAILED": "Course not passed",
       "CONNECTION_CHECKED": "Connection checked",
       "CONNECTION_RECHECKED": "Checks run again",
       "API_KEY_CREATED": "API key created",
@@ -468,6 +475,10 @@
       "TRAINING_RESTORED": "Brought back the training {name}",
       "TRAINING_COMPLETED": "Recorded that {person} completed {name}",
       "TRAINING_REOPENED": "Took back {person}'s completion of {name}",
+      "TRAINING_COURSE_EDITED": "Changed the course of {name}",
+      "TRAINING_LINK_CHANGED": "Turned the public link of {name} on or off, or replaced it",
+      "TRAINING_COURSE_PASSED": "{email} passed {name} with {score} of {total}",
+      "TRAINING_COURSE_FAILED": "{email} did not pass {name}: {score} of {total}",
       "CONNECTION_CHECKED": "Checked {name}: {passed} of {total} checks passed",
       "CONNECTION_RECHECKED": "Ran {count, plural, one {# check} other {# checks}} of {name} again: {passed} passed",
       "API_KEY_CREATED": "Created the API key {name} with {role} access",
@@ -3671,12 +3682,10 @@
     },
     "none": {
       "title": "No trainings yet",
-      "body": "Start with four suggested trainings on the DPDP Act, handling personal data, breaches and data requests. You can change them and add your own.",
-      "action": "Add the suggested trainings"
+      "body": "Start with a suggested training on the DPDP Act. You can change it and add your own.",
+      "action": "Add the suggested training"
     },
     "mine": {
-      "allDone": "All training complete",
-      "allDoneOn": "Completed on {date}",
       "completedOn": "Completed {date}",
       "open": "Open",
       "markDone": "Mark as done",
@@ -3689,7 +3698,6 @@
       "lateSince": "Late since {date}",
       "renewOn": "Due again {date}",
       "expiresOn": "Valid until {date}",
-      "certificate": "Certificate",
       "forPerson": "Record for {name}",
       "markDoneAgain": "Mark as done again",
       "allDoneYearly": "Some trainings come round again each year."
@@ -3714,16 +3722,6 @@
       "trainingColumn": "Training"
     },
     "yearly": "Every year",
-    "certificate": {
-      "title": "Certificate of completion",
-      "awarded": "This certifies that",
-      "body": "has completed the data protection training of {company}:",
-      "completedOn": "Completed {date}",
-      "issued": "Issued {date}",
-      "print": "Print or save as PDF",
-      "back": "Back to training",
-      "notYet": "The certificate is ready once every training is done."
-    },
     "policies": {
       "about": "Read each approved policy, then accept it. A policy that is approved again has to be accepted again.",
       "accept": "Accept",
@@ -3740,6 +3738,122 @@
         "todo": "To accept",
         "accepted": "Accepted",
         "changed": "Accept again"
+      }
+    },
+    "courseLink": "Course",
+    "course": {
+      "description": "The slides people look through, the questions they answer, the link you send them and what each person answered.",
+      "tabs": {
+        "setup": "Set-up",
+        "slides": "Slides ({count})",
+        "questions": "Questions ({count})",
+        "results": "Results"
+      },
+      "words": {
+        "title": "Before they start",
+        "description": "What people are told first, and how many answers they need to get right.",
+        "intro": "What this training is about",
+        "introHint": "Say why they are being asked to take it. It is shown before they start.",
+        "passMark": "Pass mark (%)",
+        "passMarkHint": "The share of the questions that must be right. Anyone below it can try again.",
+        "passMarkInvalid": "Enter a whole number from 1 to 100.",
+        "save": "Save"
+      },
+      "link": {
+        "title": "Link to share",
+        "description": "Anyone with the link can take this training. They give their email, look through the slides and answer the questions.",
+        "on": "The link is on",
+        "off": "The link is off",
+        "notReady": "Add at least one slide and one question before you share the link. Until then people see that it is not ready.",
+        "stopped": "The link is switched off. Turn it on to use the same address again.",
+        "address": "Public link",
+        "copy": "Copy link",
+        "copied": "Copied",
+        "open": "Open",
+        "replace": "Make a new link",
+        "replaceTitle": "Make a new link?",
+        "replaceBody": "The old link stops working at once. Anyone you already sent it to needs the new one.",
+        "replaceConfirm": "Make a new link"
+      },
+      "slides": {
+        "title": "Slides",
+        "description": "People see these in this order, one at a time. In PowerPoint, choose File, Export, then PNG and All slides, and add the images here.",
+        "alt": "Slide {number}",
+        "moveEarlier": "Move earlier",
+        "moveLater": "Move later",
+        "remove": "Remove slide",
+        "removeTitle": "Remove slide {number}?",
+        "removeBody": "The slide is taken out and the rest move up. People who are part way through may need to start the slides again.",
+        "removeConfirm": "Remove",
+        "dropTitle": "Drag and drop slide images here",
+        "dropHint": "{types}. Up to {max} each. They are added after the last slide, in file name order.",
+        "choose": "Choose images",
+        "uploading": "Adding slides…",
+        "emptyTitle": "No slides yet",
+        "emptyBody": "Export your presentation as images and add them below."
+      },
+      "questions": {
+        "title": "Questions",
+        "description": "Asked after the last slide. Each has one right answer. Answers are marked as soon as they are sent.",
+        "add": "Add question",
+        "addTitle": "Add a question",
+        "addSubmit": "Add",
+        "edit": "Change question",
+        "editTitle": "Change the question",
+        "editSubmit": "Save",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "remove": "Remove question",
+        "removeTitle": "Remove question {number}?",
+        "removeBody": "What people already answered stays on record, as it was asked.",
+        "removeConfirm": "Remove",
+        "rightAnswer": "Right answer",
+        "emptyTitle": "No questions yet",
+        "emptyBody": "Add the questions people answer after the slides.",
+        "form": {
+          "question": "Question",
+          "answer": "Answer {letter}",
+          "addAnswer": "Add an answer",
+          "removeAnswer": "Remove answer {letter}",
+          "right": "Right answer",
+          "blank": "(empty)",
+          "cancel": "Cancel"
+        }
+      },
+      "results": {
+        "title": "Results",
+        "description": "Everyone who opened the link, how far they got and how they did. Open one to see every answer.",
+        "filter": "Show",
+        "filters": {
+          "all": "Everyone ({count})",
+          "passed": "Passed ({count})",
+          "failed": "Not passed ({count})",
+          "inProgress": "Still going ({count})"
+        },
+        "search": "Search by email",
+        "emptyTitle": "No one yet",
+        "emptyBody": "Results show up here once someone opens the link and gives their email.",
+        "slidesOf": "{seen} of {total}",
+        "scoreOf": "{score} of {total}",
+        "status": {
+          "passed": "Passed",
+          "failed": "Not passed",
+          "inProgress": "Still going"
+        },
+        "columns": {
+          "person": "Person",
+          "when": "When",
+          "slides": "Slides seen",
+          "score": "Right answers",
+          "result": "Result",
+          "actions": "Actions"
+        },
+        "answers": {
+          "title": "Answers",
+          "description": "What was asked and what they picked, as it stood when they sent it.",
+          "open": "Answers",
+          "picked": "their answer"
+        }
       }
     }
   },
@@ -3969,6 +4083,51 @@
       "risk": "Risk",
       "history": "History",
       "treatment": "Treatment"
+    }
+  },
+  "learn": {
+    "welcome": {
+      "aboutTitle": "Why you are taking this",
+      "slides": "{count, plural, one {# slide} other {# slides}}",
+      "questions": "{count, plural, one {# question} other {# questions}}",
+      "passMark": "Pass mark: {percent}%",
+      "email": "Your work email",
+      "emailHint": "It is how your answers are kept against your name.",
+      "emailInvalid": "Enter a valid email address.",
+      "start": "Start the training",
+      "notReady": "This training is not ready yet. Ask whoever sent you the link."
+    },
+    "slides": {
+      "alt": "Slide {number} of {total}",
+      "goTo": "Go to slide {number}",
+      "previous": "Previous",
+      "next": "Next",
+      "toQuestions": "Continue to the questions"
+    },
+    "quiz": {
+      "title": "Questions",
+      "description": "Pick one answer for each question, then send them.",
+      "review": "Look at the slides again",
+      "answered": "{done} of {total} answered",
+      "send": "Send my answers"
+    },
+    "result": {
+      "passedTitle": "You passed",
+      "failedTitle": "Not quite",
+      "score": "{score} of {total} right ({percent}%)",
+      "passedBody": "Your answers are saved. You can close this page.",
+      "failedBody": "You need {passMark}% to pass. Look at the slides again if you like, then try the questions again.",
+      "again": "Try the questions again",
+      "review": "Look at the slides again"
+    },
+    "progress": {
+      "label": "Progress through the slides",
+      "slide": "Slide {seen} of {total}",
+      "done": "All slides seen"
+    },
+    "notWorking": {
+      "title": "This link is not working",
+      "body": "It may have been switched off or replaced. Ask whoever sent it to you for a new one."
     }
   }
 }
