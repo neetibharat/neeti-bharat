@@ -50,8 +50,8 @@ export class PublicCourseService {
   }
 
   /**
-   * Starts a run for this email, or picks up the one they left unfinished. Someone starting again after a run that
-   * was finished does not have to look at the slides a second time.
+   * Starts the run for this email, or picks up the one they left unfinished. An email takes the course once: after the
+   * answers are sent, whether they passed or not, it cannot start again.
    */
   async start(
     organizationId: string,
@@ -61,21 +61,22 @@ export class PublicCourseService {
     const { training } = await this.open(organizationId, token);
     const slidesTotal = await this.courses.countSlides(training.id);
     await this.requireReady(training, slidesTotal);
-    const [latest, passed, person] = await Promise.all([
-      this.courses.latestAttempt(training.id, input.email),
-      this.courses.lastPass(training.id, input.email),
+    const [had, person] = await Promise.all([
+      this.courses.attemptOf(training.id, input.email),
       this.directory.findByEmail(input.email),
     ]);
+    if (had?.submittedAt) throw new AppException('COURSE_ALREADY_TAKEN', HttpStatus.CONFLICT);
     const attempt =
-      unfinished(latest, slidesTotal) ??
+      had ??
       (await this.courses.startAttempt({
         trainingId: training.id,
         email: input.email,
         personId: person?.id ?? null,
         slidesTotal,
-        slidesSeen: carriedSlides(latest, slidesTotal),
       }));
-    return progressOf(attempt, passed?.submittedAt ?? null);
+    // Sent in the moment between looking and starting: the run that was made first wins.
+    if (attempt.submittedAt) throw new AppException('COURSE_ALREADY_TAKEN', HttpStatus.CONFLICT);
+    return progressOf(attempt);
   }
 
   /** Short-lived addresses of the slide images, in order. */
@@ -102,7 +103,7 @@ export class PublicCourseService {
   ): Promise<CourseProgressResponse> {
     const { training } = await this.open(organizationId, token);
     const attempt = await this.openAttempt(training.id, attemptId);
-    return progressOf(await this.courses.raiseSlidesSeen(attempt, input.seen), null);
+    return progressOf(await this.courses.raiseSlidesSeen(attempt, input.seen));
   }
 
   /** The questions, once every slide has been seen. The right answers are not sent. */
@@ -193,23 +194,14 @@ export class PublicCourseService {
   }
 }
 
-/** The run to carry on with: one that was not sent, over the same number of slides. */
-const unfinished = (latest: TrainingAttempt | null, slidesTotal: number): TrainingAttempt | null =>
-  latest && !latest.submittedAt && latest.slidesTotal === slidesTotal ? latest : null;
-
-/** A new run keeps the slides already seen, unless the slides were changed since. */
-const carriedSlides = (latest: TrainingAttempt | null, slidesTotal: number): number =>
-  latest?.slidesTotal === slidesTotal ? latest.slidesSeen : 0;
-
 const requireSlidesSeen = (attempt: TrainingAttempt): void => {
   if (attempt.slidesSeen < attempt.slidesTotal) {
     throw new AppException('COURSE_SLIDES_UNFINISHED', HttpStatus.CONFLICT);
   }
 };
 
-const progressOf = (attempt: TrainingAttempt, passedAt: Date | null): CourseProgressResponse => ({
+const progressOf = (attempt: TrainingAttempt): CourseProgressResponse => ({
   attemptId: attempt.id,
   slidesSeen: attempt.slidesSeen,
   slidesTotal: attempt.slidesTotal,
-  passedOn: passedAt ? passedAt.toISOString() : null,
 });

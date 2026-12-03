@@ -197,7 +197,8 @@
     "COURSE_NOT_READY": "This training is not ready yet. Ask whoever sent you the link.",
     "COURSE_SLIDES_UNFINISHED": "Look through all the slides before you answer the questions.",
     "COURSE_ALREADY_SUBMITTED": "These answers were already sent.",
-    "FILE_TOO_LONG": "This file has far more text than a policy does. Check that it is the right file."
+    "FILE_TOO_LONG": "This file has far more text than a policy does. Check that it is the right file.",
+    "COURSE_ALREADY_TAKEN": "This email has already taken the training. If you need to take it again, ask whoever sent you the link."
   },
   "comingSoon": {
     "title": "On its way",
@@ -4116,9 +4117,7 @@
       "failedTitle": "Not quite",
       "score": "{score} of {total} right ({percent}%)",
       "passedBody": "Your answers are saved. You can close this page.",
-      "failedBody": "You need {passMark}% to pass. Look at the slides again if you like, then try the questions again.",
-      "again": "Try the questions again",
-      "review": "Look at the slides again"
+      "failedBody": "You needed {passMark}% to pass. Each email takes the training once, so it cannot be taken again. Ask whoever sent you the link if you need another go."
     },
     "progress": {
       "label": "Progress through the slides",

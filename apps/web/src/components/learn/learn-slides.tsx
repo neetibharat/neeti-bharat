@@ -70,7 +70,8 @@ function SlideImage(props: { url: string | undefined; number: number; total: num
       <img
         src={props.url}
         alt={t('alt', { number: props.number, total: props.total })}
-        className="aspect-video w-full rounded-card border border-line/70 bg-surface object-contain shadow-card"
+        // As wide as the page allows, but never so tall that the buttons fall below the fold.
+        className="mx-auto aspect-video w-[min(100%,calc((100vh_-_15rem)*16/9))] rounded-card border border-line/70 bg-surface object-contain shadow-card"
       />
     </>
   );
