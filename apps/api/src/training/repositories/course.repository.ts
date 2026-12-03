@@ -2,12 +2,12 @@ import { Injectable } from '@nestjs/common';
 import type { AttemptAnswerResponse, AttemptCounts, AttemptFilter } from '@neeti-bharat/shared';
 import { currentOrganizationId } from '../../core/org/org-context';
 import { PrismaService } from '../../core/prisma/prisma.service';
-import type {
+import {
   Prisma,
-  Training,
-  TrainingAttempt,
-  TrainingQuestion,
-  TrainingSlide,
+  type Training,
+  type TrainingAttempt,
+  type TrainingQuestion,
+  type TrainingSlide,
 } from '../../generated/prisma/client';
 
 export interface NewSlide {
@@ -188,6 +188,26 @@ export class CourseRepository {
     });
     return this.prisma.db.trainingAttempt.findFirstOrThrow({
       where: { trainingId: data.trainingId, email: data.email },
+    });
+  }
+
+  /**
+   * Opens a run that fell short again, for another try. It is the same run, so the email still has one: the answers are
+   * cleared and the slides already seen are kept.
+   */
+  reopenAttempt(attempt: TrainingAttempt, slidesTotal: number): Promise<TrainingAttempt> {
+    return this.prisma.db.trainingAttempt.update({
+      where: { id: attempt.id },
+      data: {
+        startedAt: new Date(),
+        submittedAt: null,
+        score: null,
+        total: null,
+        passed: null,
+        answers: Prisma.DbNull,
+        slidesTotal,
+        slidesSeen: Math.min(attempt.slidesSeen, slidesTotal),
+      },
     });
   }
 

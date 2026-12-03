@@ -113,7 +113,17 @@ function QuizStep({ flow }: StepProps) {
 }
 
 function ResultStep({ flow }: StepProps) {
-  return flow.quiz.result ? <LearnResult result={flow.quiz.result} /> : null;
+  if (!flow.quiz.result) return null;
+
+  return (
+    <LearnResult
+      result={flow.quiz.result}
+      busy={flow.busy}
+      problem={flow.problem}
+      onAgain={() => void flow.again()}
+      onReview={flow.reviewSlides}
+    />
+  );
 }
 
 /** The step the person is on. */

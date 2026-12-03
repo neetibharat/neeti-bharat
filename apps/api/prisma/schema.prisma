@@ -1138,7 +1138,7 @@ model TrainingQuestion {
   @@map("training_questions")
 }
 
-/// One person's run through a course on the public link: who, how far they got in the slides and how they did. An email takes a course once.
+/// One person's run through a course on the public link: who, how far they got in the slides and how they did. An email has one run, which a try that falls short opens again.
 model TrainingAttempt {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])

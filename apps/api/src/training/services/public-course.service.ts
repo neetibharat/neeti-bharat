@@ -50,8 +50,8 @@ export class PublicCourseService {
   }
 
   /**
-   * Starts the run for this email, or picks up the one they left unfinished. An email takes the course once: after the
-   * answers are sent, whether they passed or not, it cannot start again.
+   * Starts the run for this email, or picks up the one they left unfinished. An email has one run. A run that fell short
+   * is opened again for another try, and once an email has passed it cannot start again.
    */
   async start(
     organizationId: string,
@@ -65,18 +65,30 @@ export class PublicCourseService {
       this.courses.attemptOf(training.id, input.email),
       this.directory.findByEmail(input.email),
     ]);
-    if (had?.submittedAt) throw new AppException('COURSE_ALREADY_TAKEN', HttpStatus.CONFLICT);
-    const attempt =
-      had ??
-      (await this.courses.startAttempt({
-        trainingId: training.id,
-        email: input.email,
-        personId: person?.id ?? null,
-        slidesTotal,
-      }));
-    // Sent in the moment between looking and starting: the run that was made first wins.
-    if (attempt.submittedAt) throw new AppException('COURSE_ALREADY_TAKEN', HttpStatus.CONFLICT);
+    if (had?.passed) throw new AppException('COURSE_ALREADY_TAKEN', HttpStatus.CONFLICT);
+    const attempt = await this.openRun({
+      had,
+      trainingId: training.id,
+      email: input.email,
+      personId: person?.id ?? null,
+      slidesTotal,
+    });
     return progressOf(attempt);
+  }
+
+  /** The run to go on with: a new one, the one left unfinished, or the one that fell short, opened again. */
+  private openRun(run: {
+    had: TrainingAttempt | null;
+    trainingId: string;
+    email: string;
+    personId: string | null;
+    slidesTotal: number;
+  }): Promise<TrainingAttempt> {
+    const { had, ...fresh } = run;
+    if (!had) return this.courses.startAttempt(fresh);
+    return had.submittedAt
+      ? this.courses.reopenAttempt(had, run.slidesTotal)
+      : Promise.resolve(had);
   }
 
   /** Short-lived addresses of the slide images, in order. */
