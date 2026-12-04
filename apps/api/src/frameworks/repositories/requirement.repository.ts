@@ -28,6 +28,14 @@ export class RequirementRepository {
     });
   }
 
+  /** The rules that have been archived, in order, so they can be restored. */
+  findArchived(frameworkId: string): Promise<Requirement[]> {
+    return this.prisma.db.requirement.findMany({
+      where: { frameworkId, archivedAt: { not: null } },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
+
   /** Every rule of every framework that has not been archived, for working out where a control sits. */
   findAllActive(): Promise<Requirement[]> {
     return this.prisma.db.requirement.findMany({

@@ -96,6 +96,7 @@ export class ControlEditService {
 
   async restore(id: string, actor: ActivityActor): Promise<void> {
     const control = archivedOrNotFound(await this.controls.findOne(id));
+    await this.frameworks.assertRuleOpen(control.requirementId);
     await this.controls.setArchived(id, null);
     await this.activity.record({ actor, action: 'CONTROL_RESTORED', ...aboutControl(control) });
   }

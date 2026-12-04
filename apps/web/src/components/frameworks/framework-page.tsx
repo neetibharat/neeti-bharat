@@ -12,6 +12,7 @@ import { Link } from '@/i18n/navigation';
 import { useGetChecklistQuery } from '@/lib/api/frameworks-api';
 import { useErrorMessage } from '@/lib/hooks/use-error-message';
 import { ArchivedControls } from './archived-controls';
+import { ArchivedRules } from './archived-rules';
 import { FrameworkSummary } from './framework-summary';
 import { FrameworkActions } from './framework-actions';
 import { RulesTab } from './rules-tab';
@@ -41,7 +42,7 @@ function frameworkTabs(
   const archived = {
     id: 'archived',
     label: labels.archived,
-    content: <ArchivedControls controls={data.archived} />,
+    content: <ArchivedTab data={data} />,
   };
   return [rules, ...(access.hasSetup ? [setup] : []), ...(access.canEdit ? [archived] : [])];
 }
@@ -59,7 +60,7 @@ export function FrameworkPage({ frameworkId }: { frameworkId: string }) {
   const labels = {
     rules: tTabs('rules'),
     setup: tTabs('setup'),
-    archived: tTabs('archived', { count: data.archived.length }),
+    archived: tTabs('archived', { count: data.archived.length + data.archivedRules.length }),
   };
   const hasSetup = isAdmin && data.framework.id === DPDP_FRAMEWORK_ID;
 
@@ -81,6 +82,17 @@ export function FrameworkPage({ frameworkId }: { frameworkId: string }) {
         <Tabs tabs={frameworkTabs(data, labels, { canEdit, hasSetup })} />
       </div>
     </>
+  );
+}
+
+/** Archived rules first, because a control under one cannot come back until its rule does. */
+function ArchivedTab({ data }: { data: ChecklistResponse }) {
+  const hasRules = data.archivedRules.length > 0;
+  return (
+    <div className="flex flex-col gap-4">
+      {hasRules && <ArchivedRules rules={data.archivedRules} />}
+      {(data.archived.length > 0 || !hasRules) && <ArchivedControls controls={data.archived} />}
+    </div>
   );
 }
 

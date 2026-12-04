@@ -206,6 +206,7 @@
     "LAST_ADMIN": "There must always be at least one admin.",
     "BUILT_IN": "This is built in and cannot be changed.",
     "HAS_CONTROLS": "It still has controls. Archive them first.",
+    "RULE_ARCHIVED": "This control belongs to an archived rule. Restore the rule first.",
     "STEP_ORDER": "That step cannot be done yet. Steps go in order, and the Board and the affected people must be told before a breach is closed.",
     "BREACH_CLOSED": "This breach is closed and can no longer be changed.",
     "REQUEST_CLOSED": "This request is closed and can no longer be changed.",
@@ -379,6 +380,7 @@
       "REQUIREMENT_CREATED": "Rule added",
       "REQUIREMENT_EDITED": "Rule edited",
       "REQUIREMENT_ARCHIVED": "Rule archived",
+      "REQUIREMENT_RESTORED": "Rule restored",
       "BREACH_REPORTED": "Breach reported",
       "BREACH_EDITED": "Breach edited",
       "BREACH_ASSIGNED": "Breach assigned",
@@ -480,6 +482,7 @@
       "REQUIREMENT_CREATED": "Added the rule {reference} ({title}) to {framework}",
       "REQUIREMENT_EDITED": "Edited the rule {reference} ({title}) in {framework}",
       "REQUIREMENT_ARCHIVED": "Archived the rule {reference} ({title}) in {framework}",
+      "REQUIREMENT_RESTORED": "Restored the rule {reference} ({title}) in {framework}",
       "BREACH_REPORTED": "Reported the breach {title}",
       "BREACH_EDITED": "Changed the details of the breach {title}",
       "BREACH_ASSIGNED": "Changed who deals with the breach {title} from {before} to {after}",
@@ -921,6 +924,13 @@
       "description": "These no longer count. Restore one to bring it back.",
       "restore": "Restore",
       "empty": "Nothing is archived."
+    },
+    "archivedRules": {
+      "title": "Archived rules",
+      "description": "These have left the list. A rule comes back switched on, so restore its controls too, or restore them one by one under Archived controls.",
+      "controls": "{count, plural, =0 {No archived controls} one {1 archived control} other {# archived controls}}",
+      "restoreRule": "Restore rule",
+      "restoreWithControls": "Restore rule and controls"
     },
     "evidence": {
       "remove": "Remove",

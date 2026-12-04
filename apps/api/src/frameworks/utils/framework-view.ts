@@ -1,4 +1,5 @@
 import {
+  type ArchivedRuleResponse,
   type ControlResponse,
   type FrameworkResponse,
   type FrameworkSummaryResponse,
@@ -20,6 +21,20 @@ export const frameworkView = (row: FrameworkResponse): FrameworkResponse => ({
   seal: row.seal,
   isBuiltIn: row.isBuiltIn,
 });
+
+/** The archived rules, each with the archived controls under it. */
+export const archivedRuleViews = (
+  rules: { id: string; reference: string; title: string }[],
+  archivedControls: { id: string; title: string; requirementId: string }[],
+): ArchivedRuleResponse[] =>
+  rules.map(({ id, reference, title }) => ({
+    id,
+    reference,
+    title,
+    controls: archivedControls
+      .filter((control) => control.requirementId === id)
+      .map((control) => ({ id: control.id, title: control.title })),
+  }));
 
 /** A framework with how far along it is. Rules switched off by the company's answers are left out of the counts. */
 export function summaryOf(row: FrameworkResponse, rules: RuleResponse[]): FrameworkSummaryResponse {
