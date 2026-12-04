@@ -118,11 +118,11 @@ Changes are written to the activity log: `EVIDENCE_ADDED`, `EVIDENCE_REMOVED`, `
 
 Nobody picks a control's status. It is worked out from what the control already has:
 
-| Status          | When                                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **Done**        | Every policy that covers it is approved, **and** all its proof is in and fresh (or, with no requirements, there is any proof). |
-| **In progress** | Something is in place but not everything.                                                                                      |
-| **Not started** | No policy has moved past draft and no proof is in.                                                                             |
+| Status          | When                                                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Done**        | Every policy that covers it is approved, **and** all its proof is in and fresh (a control that asks for no proof is done once its policies are approved). |
+| **In progress** | Something is in place but not everything.                                                                                                                 |
+| **Not started** | No policy has moved past draft and no proof is in.                                                                                                        |
 
 A control that no policy covers needs only proof. A rule's progress and the framework's percentage count done controls, and a rule that does not apply to the company is left out.
 

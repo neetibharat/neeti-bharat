@@ -143,9 +143,19 @@ describe('proofByControl', () => {
       missing: 1,
       draft: 0,
       due: 1,
-      provided: 1,
+      provided: 0,
       approved: 0,
     });
+  });
+
+  it('puts a control under complete only when every one of its requirements is provided', () => {
+    const done = [
+      item('p1', { controlId: 'c9', controlTitle: 'Done', status: 'provided' }),
+      item('p2', { controlId: 'c9', controlTitle: 'Done', status: 'provided' }),
+    ];
+    const result = proofByControl([...items, ...done], query({ tab: 'provided' }));
+    expect(result.groups.map((g) => g.controlId)).toEqual(['c9']);
+    expect(result.controlCounts.provided).toBe(1);
   });
 
   it('narrows by search and by person, and pages by control', () => {

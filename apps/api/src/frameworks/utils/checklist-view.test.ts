@@ -72,7 +72,8 @@ describe('controlView status', () => {
   it('follows the policies and the proof: not started, in progress, then done', () => {
     expect(controlView(row(), policiesWith('draft'), {}).status).toBe('not_started');
     expect(controlView(row(), policiesWith('in_review'), {}).status).toBe('in_progress');
-    expect(controlView(row(), policiesWith('approved'), {}).status).toBe('in_progress');
+    // A control that asks for no proof is done as soon as its policies are approved.
+    expect(controlView(row(), policiesWith('approved'), {}).status).toBe('done');
     const proved = row({ _count: { evidence: 2 } });
     expect(controlView(proved, policiesWith('approved'), {}).status).toBe('done');
     expect(controlView(proved, policiesWith('draft'), {}).status).toBe('in_progress');
@@ -155,7 +156,10 @@ describe('buildChecklist', () => {
           appliesWhen: 'always',
         },
       ],
-      [row({ id: 'a', _count: { evidence: 1 } }), row({ id: 'b' })],
+      [
+        row({ id: 'a', _count: { evidence: 1 } }),
+        row({ id: 'b', policies: [{ policyId: 'P08' }, { policyId: 'P03' }] }),
+      ],
       policiesWith('approved'),
       {},
       noAnswers,
