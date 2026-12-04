@@ -77,9 +77,6 @@ function LiveDropzone(props: {
 
   return (
     <div className="flex flex-col gap-3">
-      <Checkbox isSelected={asDraft} onChange={setAsDraft}>
-        {t('draft')}
-      </Checkbox>
       <DropZone
         label={t('title')}
         hint={t('hint', {
@@ -91,7 +88,11 @@ function LiveDropzone(props: {
         isLoading={isLoading}
         accept={pickerTypes(storage.allowedTypes)}
         onFiles={send}
-      />
+      >
+        <Checkbox isSelected={asDraft} onChange={setAsDraft} className="mt-2">
+          {t('draft')}
+        </Checkbox>
+      </DropZone>
       {problem ? <Alert tone="error">{problem}</Alert> : null}
     </div>
   );

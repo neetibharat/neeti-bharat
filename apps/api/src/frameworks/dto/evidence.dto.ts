@@ -1,10 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   EVIDENCE_NOTE_MAX_LENGTH,
-  EVIDENCE_STATUSES,
+  EVIDENCE_WORKING_STATUSES,
+  REVIEW_COMMENT_MAX_LENGTH,
+  REVIEW_DECISIONS,
   EVIDENCE_TITLE_MAX_LENGTH,
   EVIDENCE_URL_MAX_LENGTH,
   type AddEvidenceRequest,
+  type ReviewEvidenceRequest,
+  type SetEvidenceApprovalRequest,
   type SetEvidenceStatusRequest,
 } from '@neeti-bharat/shared';
 import { z } from 'zod';
@@ -24,7 +28,7 @@ const webAddress = z
     }
   });
 
-const status = z.enum(EVIDENCE_STATUSES);
+const status = z.enum(EVIDENCE_WORKING_STATUSES);
 
 const forRequirement = {
   proofRequirementId: z.string().min(1).optional(),
@@ -62,6 +66,25 @@ export const setEvidenceStatusSchema = z.object({
 
 export type SetEvidenceStatusInput = z.output<typeof setEvidenceStatusSchema>;
 
+export const setEvidenceApprovalSchema = z.object({
+  approved: z.boolean(),
+}) satisfies z.ZodType<SetEvidenceApprovalRequest>;
+
+export type SetEvidenceApprovalInput = z.output<typeof setEvidenceApprovalSchema>;
+
+export const reviewEvidenceSchema = z
+  .object({
+    decision: z.enum(REVIEW_DECISIONS),
+    evidenceIds: z.array(z.string().min(1)).min(1).max(100),
+    comment: blankAsMissing(z.string().trim().min(1).max(REVIEW_COMMENT_MAX_LENGTH)),
+  })
+  .refine((review) => review.decision === 'approve' || review.comment !== undefined, {
+    message: 'Say what needs changing',
+    path: ['comment'],
+  }) satisfies z.ZodType<ReviewEvidenceRequest>;
+
+export type ReviewEvidenceInput = z.output<typeof reviewEvidenceSchema>;
+
 // Swagger reads the request shape from this class; validation uses the schema above.
 export class AddEvidenceDto {
   @ApiProperty({ enum: ['link', 'note'] })
@@ -81,13 +104,35 @@ export class AddEvidenceDto {
   })
   proofRequirementId?: string;
 
-  @ApiPropertyOptional({ enum: EVIDENCE_STATUSES, description: 'Final unless it says draft' })
+  @ApiPropertyOptional({
+    enum: EVIDENCE_WORKING_STATUSES,
+    description: 'Final unless it says draft',
+  })
   status?: string;
 }
 
 export class SetEvidenceStatusDto {
-  @ApiProperty({ enum: EVIDENCE_STATUSES })
+  @ApiProperty({ enum: EVIDENCE_WORKING_STATUSES })
   status!: string;
+}
+
+export class ReviewEvidenceDto {
+  @ApiProperty({ enum: REVIEW_DECISIONS })
+  decision!: string;
+
+  @ApiProperty({ type: [String], description: 'The proof reviewed, all on this control' })
+  evidenceIds!: string[];
+
+  @ApiPropertyOptional({
+    maxLength: REVIEW_COMMENT_MAX_LENGTH,
+    description: 'Optional when approving. Required when asking for changes.',
+  })
+  comment?: string;
+}
+
+export class SetEvidenceApprovalDto {
+  @ApiProperty({ description: 'True to approve, false to take the approval back' })
+  approved!: boolean;
 }
 
 export class AddEvidenceFileDto {
@@ -105,6 +150,9 @@ export class AddEvidenceFileDto {
   })
   proofRequirementId?: string;
 
-  @ApiPropertyOptional({ enum: EVIDENCE_STATUSES, description: 'Final unless it says draft' })
+  @ApiPropertyOptional({
+    enum: EVIDENCE_WORKING_STATUSES,
+    description: 'Final unless it says draft',
+  })
   status?: string;
 }

@@ -17,6 +17,18 @@ describe('renderMail', () => {
     expect(html).toContain('5 minutes');
   });
 
+  it('writes the password email with its link and how long it lasts', () => {
+    const { subject, text, html } = renderMail('en', 'passwordLink', {
+      url: 'https://x.in/reset?a=1&b=2',
+      minutes: 30,
+    });
+    expect(subject).toContain('password');
+    expect(text).toContain('https://x.in/reset?a=1&b=2');
+    expect(text).toContain('30 minutes');
+    expect(html).toContain('href="https://x.in/reset?a=1&amp;b=2"');
+    expect(html).toContain('>Choose a password</a>');
+  });
+
   it('writes the invitation with who invited, to what, in which role, and how long it is valid', () => {
     const { subject, text, html } = renderMail('en', 'invitation', {
       url: 'https://x.in',

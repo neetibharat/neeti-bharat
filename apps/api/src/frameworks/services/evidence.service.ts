@@ -15,6 +15,8 @@ import { FileStorage } from '../../core/storage/file-storage';
 import type {
   AddEvidenceFileInput,
   AddEvidenceInput,
+  ReviewEvidenceInput,
+  SetEvidenceApprovalInput,
   SetEvidenceStatusInput,
 } from '../dto/evidence.dto';
 import { ControlRepository, type ControlWithLinks } from '../repositories/control.repository';
@@ -150,6 +152,7 @@ export class EvidenceService {
     const control = await this.active(controlId);
     const row = await this.evidence.findOne(evidenceId, controlId);
     if (!row) throw new AppException('NOT_FOUND', HttpStatus.NOT_FOUND);
+    if (row.status === 'approved') throw new AppException('EVIDENCE_APPROVED', HttpStatus.CONFLICT);
     if (row.status === input.status) return view(row);
     const saved = await this.evidence.setStatus(evidenceId, input.status);
     await this.activity.record({
@@ -158,6 +161,78 @@ export class EvidenceService {
       ...aboutControl(control, { proof: loggedTitle(row), status: input.status }),
     });
     return view(saved);
+  }
+
+  /**
+   * Approves final proof, naming who and when, or takes the approval back. Only proof its author has marked final can
+   * be approved. Who may do this is decided by the route.
+   */
+  async setApproval(
+    controlId: string,
+    evidenceId: string,
+    input: SetEvidenceApprovalInput,
+    actor: ActivityActor,
+  ): Promise<EvidenceResponse> {
+    const control = await this.active(controlId);
+    const row = await this.evidence.findOne(evidenceId, controlId);
+    if (!row) throw new AppException('NOT_FOUND', HttpStatus.NOT_FOUND);
+    if (input.approved === (row.status === 'approved')) return view(row);
+    if (input.approved && row.status !== 'final') {
+      throw new AppException('EVIDENCE_NOT_FINAL', HttpStatus.CONFLICT);
+    }
+    const saved = input.approved
+      ? await this.evidence.approve(evidenceId, {
+          byName: actor.label,
+          at: new Date(),
+          comment: null,
+        })
+      : await this.evidence.unapprove(evidenceId);
+    await this.activity.record({
+      actor,
+      action: input.approved ? 'EVIDENCE_APPROVED' : 'EVIDENCE_APPROVAL_REMOVED',
+      ...aboutControl(control, { proof: loggedTitle(row) }),
+    });
+    return view(saved);
+  }
+
+  /**
+   * A reviewer's decision on several pieces of proof of one control. Approving takes final proof (proof that is already
+   * approved is left as it is); asking for changes takes final or approved proof and sends it back to its author as a
+   * draft with the comment. Everything is decided before anything is changed, so one bad item changes nothing.
+   */
+  async review(
+    controlId: string,
+    input: ReviewEvidenceInput,
+    actor: ActivityActor,
+  ): Promise<EvidenceResponse[]> {
+    const control = await this.active(controlId);
+    const rows = await Promise.all(
+      [...new Set(input.evidenceIds)].map((id) => this.evidence.findOne(id, controlId)),
+    );
+    const found = rows.map((row) => {
+      if (!row) throw new AppException('NOT_FOUND', HttpStatus.NOT_FOUND);
+      if (row.status === 'draft') throw new AppException('EVIDENCE_NOT_FINAL', HttpStatus.CONFLICT);
+      return row;
+    });
+    const review = { byName: actor.label, at: new Date(), comment: input.comment ?? null };
+    const approving = input.decision === 'approve';
+    const saved: EvidenceResponse[] = [];
+    for (const row of found) {
+      if (approving && row.status === 'approved') {
+        saved.push(view(row));
+        continue;
+      }
+      const next = approving
+        ? await this.evidence.approve(row.id, review)
+        : await this.evidence.requestChanges(row.id, review);
+      await this.activity.record({
+        actor,
+        action: approving ? 'EVIDENCE_APPROVED' : 'EVIDENCE_CHANGES_REQUESTED',
+        ...aboutControl(control, { proof: loggedTitle(row) }),
+      });
+      saved.push(view(next));
+    }
+    return saved;
   }
 
   /** Removes a piece of proof. A control that no longer has all it needs stops being done on its own. */

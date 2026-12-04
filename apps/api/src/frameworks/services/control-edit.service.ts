@@ -30,6 +30,10 @@ export class ControlEditService {
     return { people: await this.directory.activePeople() };
   }
 
+  get(id: string): Promise<ControlResponse> {
+    return this.frameworks.control(id);
+  }
+
   async create(input: CreateControlInput, actor: ActivityActor): Promise<ControlResponse> {
     const { frameworkId } = await this.frameworks.assertRule(input.requirementId);
     await this.assertAllowed(input);

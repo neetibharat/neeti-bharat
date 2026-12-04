@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
 import { ApiBody, ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { ControlResponse } from '@neeti-bharat/shared';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
@@ -21,6 +21,13 @@ import { ControlEditService } from '../services/control-edit.service';
 @Controller('controls')
 export class ControlsController {
   constructor(private readonly service: ControlEditService) {}
+
+  @Get(':controlId')
+  @Roles(['admin', 'member', 'auditor'])
+  @ApiOperation({ summary: 'One control with its status, policies and proof counts' })
+  get(@Param('controlId') controlId: string): Promise<ControlResponse> {
+    return this.service.get(controlId);
+  }
 
   @Post()
   @ApiOperation({ summary: 'Add a control of your own under a rule (admin and member)' })

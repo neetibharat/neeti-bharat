@@ -22,6 +22,13 @@ export function setOrganization(organizationId: string, role: AppRole): void {
   store.role = role;
 }
 
+/** For a public route, where no one is signed in: works in the organisation the address names, with no role. */
+export function enterOrganization(organizationId: string): void {
+  const store = orgContext.getStore();
+  if (!store) throw new Error('There is no request to set an organisation on');
+  store.organizationId = organizationId;
+}
+
 /** Runs `work` as one organisation, for jobs that belong to no request, such as setting up a new one. */
 export function runInOrganization<T>(organizationId: string, work: () => T): T {
   return orgContext.run({ organizationId }, work);

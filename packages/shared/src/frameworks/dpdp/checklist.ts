@@ -20,7 +20,8 @@ export interface ProofTally {
 
 /**
  * A control is done when every policy that covers it is approved and its proof is in. Its proof is in when
- * every requirement it has is provided and still good, or, for a control with none, when it has any proof.
+ * every requirement it has is provided and still good. A control that asks for no proof is done once it has a
+ * policy, or any proof, to stand on.
  * It has not started while no policy has moved past draft and nothing is attached. Anything else is in progress.
  */
 export function computeControlStatus(
@@ -28,7 +29,10 @@ export function computeControlStatus(
   proof: ProofTally,
 ): ControlStatus {
   const policiesDone = policyStatuses.every((status) => status === 'approved');
-  const proofDone = proof.required > 0 ? proof.provided === proof.required : proof.attached > 0;
+  const proofDone =
+    proof.required > 0
+      ? proof.provided === proof.required
+      : policyStatuses.length > 0 || proof.attached > 0;
   if (policiesDone && proofDone) return 'done';
   const started =
     policyStatuses.some((status) => status !== 'draft') || proof.attached > 0 || proof.drafts > 0;
@@ -59,6 +63,7 @@ export function ruleApplies(condition: RuleCondition, answers: SetupAnswers): bo
 export interface ControlPolicyResponse {
   id: string;
   title: string;
+  status: PolicyStatus;
 }
 
 export interface ControlResponse {

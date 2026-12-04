@@ -7,7 +7,7 @@ const control = (status: ControlResponse['status'], policyIds: string[] = []): C
   frameworkId: 'dpdp',
   title: 't',
   description: 'd',
-  policies: policyIds.map((id) => ({ id, title: id })),
+  policies: policyIds.map((id) => ({ id, title: id, status: 'approved' as const })),
   status,
   ownerRole: 'DPO',
   ownerIsDefault: true,

@@ -9,6 +9,7 @@ import { Button } from '@/components/base/button/button';
 import { ConfirmDialog } from '@/components/base/confirm-dialog/confirm-dialog';
 import { Tooltip } from '@/components/base/tooltip/tooltip';
 import { useCan } from '@/components/providers/user-provider';
+import { ApprovalButton } from './evidence-approval';
 import {
   useDownloadEvidenceMutation,
   useRemoveEvidenceMutation,
@@ -24,7 +25,7 @@ const KIND_ICONS = { link: IconLink, note: IconNote, file: IconFile } as const;
 /** One piece of proof: what it is, who added it and when, and for those who can edit, ways to change or remove it. */
 export function EvidenceRow(props: { controlId: string; item: EvidenceResponse }) {
   const { controlId, item } = props;
-  const { canEdit } = useCan();
+  const { canEdit, canApprove } = useCan();
   const KindIcon = KIND_ICONS[item.kind];
   const download = useDownload(controlId, item);
 
@@ -38,7 +39,8 @@ export function EvidenceRow(props: { controlId: string; item: EvidenceResponse }
       <KindIcon className="mt-0.5 size-4 shrink-0 text-fg-subtle" />
       <RowText item={item} error={download.error} />
       <div className="flex shrink-0 items-center gap-1">
-        {canEdit && <ToggleDraft controlId={controlId} item={item} />}
+        {canApprove && <ApprovalButton controlId={controlId} item={item} />}
+        {canEdit && item.status !== 'approved' && <ToggleDraft controlId={controlId} item={item} />}
         {item.kind === 'file' && <DownloadButton download={download} />}
         {canEdit && <RemoveEvidence controlId={controlId} item={item} />}
       </div>
@@ -54,10 +56,7 @@ function RowText({
   item: EvidenceResponse;
   error: ReturnType<typeof useDownload>['error'];
 }) {
-  const t = useTranslations('frameworks.evidence');
-  const format = useFormatter();
   const errorMessage = useErrorMessage();
-  const date = format.dateTime(new Date(item.createdAt), { dateStyle: 'medium' });
 
   return (
     <div className="min-w-0 flex-1 basis-64">
@@ -66,16 +65,53 @@ function RowText({
       {item.note && (
         <p className="mt-0.5 text-label whitespace-pre-wrap text-fg-muted">{item.note}</p>
       )}
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-caption text-fg-subtle">
-        {item.status === 'draft' && <Badge color="brand">{t('status.draft')}</Badge>}
-        {item.kind === 'file' && <span>{fileMeta(item, t)}</span>}
-        <span>{t('addedBy', { name: item.addedByName, date })}</span>
-      </div>
+      <MetaLine item={item} />
+      <ReviewNote item={item} />
       {error ? (
         <div className="mt-2">
           <Alert tone="error">{errorMessage(error)}</Alert>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Draft or approved, what the file is, who added it and when, and who approved it and when. */
+function MetaLine({ item }: { item: EvidenceResponse }) {
+  const t = useTranslations('frameworks.evidence');
+  const format = useFormatter();
+  const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium' });
+
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-caption text-fg-subtle">
+      {item.status === 'draft' && <Badge color="brand">{t('status.draft')}</Badge>}
+      {item.kind === 'file' && <span>{fileMeta(item, t)}</span>}
+      <span>{t('addedBy', { name: item.addedByName, date: day(item.createdAt) })}</span>
+      {item.approvedAt && (
+        <span className="text-success">
+          {t('approvedBy', { name: item.approvedByName ?? '', date: day(item.approvedAt) })}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** What the reviewer wrote: what to change on a draft that was sent back, or a comment on approved proof. */
+function ReviewNote({ item }: { item: EvidenceResponse }) {
+  const t = useTranslations('frameworks.evidence');
+  const format = useFormatter();
+  if (!item.reviewNote || !item.reviewedAt) return null;
+  const when = {
+    name: item.reviewedByName ?? '',
+    date: format.dateTime(new Date(item.reviewedAt), { dateStyle: 'medium' }),
+  };
+
+  return (
+    <div className="mt-2 rounded-control border border-line bg-surface p-2.5">
+      <p className="text-caption font-semibold text-fg-muted">
+        {t(item.status === 'draft' ? 'changesRequestedBy' : 'reviewCommentBy', when)}
+      </p>
+      <p className="mt-0.5 text-label whitespace-pre-wrap text-fg">{item.reviewNote}</p>
     </div>
   );
 }

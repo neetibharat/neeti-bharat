@@ -14,26 +14,12 @@ export const TRAINING_RENEWAL_WARNING_DAYS = 30;
 export const TRAINING_STATUSES = ['todo', 'done', 'renew'] as const;
 export type TrainingStatus = (typeof TRAINING_STATUSES)[number];
 
-/** The trainings suggested to a company that has none. They say what is taught; the company links its own material. */
+/** The training suggested to a company that has none. It says what is taught; the company adds its own course or link. */
 export const TRAINING_STARTERS = [
   {
     name: 'DPDP Act awareness',
     about:
       'What the Act is, who it protects, and what it asks of everyone who handles personal data.',
-  },
-  {
-    name: 'Handling personal data',
-    about:
-      'Collecting, using, sharing and deleting personal data safely, and only for the purpose it was given for.',
-  },
-  {
-    name: 'Spotting and reporting a breach',
-    about: 'What counts as a personal data breach, who to tell, and how fast.',
-  },
-  {
-    name: 'Handling a data request',
-    about:
-      'What to do when someone asks to see, correct or erase their data, or wants to complain.',
   },
 ] as const;
 

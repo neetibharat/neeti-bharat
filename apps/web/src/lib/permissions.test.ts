@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canEdit, isAdminUser, permissionsOf } from './permissions';
+import { canApprove, canEdit, isAdminUser, permissionsOf } from './permissions';
 
 describe('permissions', () => {
   it('lets admins and members edit, and nobody else', () => {
@@ -10,10 +10,29 @@ describe('permissions', () => {
   });
 
   it('gives both answers at once, and nothing when nobody is signed in', () => {
-    expect(permissionsOf({ role: 'admin' })).toEqual({ canEdit: true, isAdmin: true });
-    expect(permissionsOf({ role: 'member' })).toEqual({ canEdit: true, isAdmin: false });
-    expect(permissionsOf({ role: 'auditor' })).toEqual({ canEdit: false, isAdmin: false });
-    expect(permissionsOf(null)).toEqual({ canEdit: false, isAdmin: false });
+    expect(permissionsOf({ role: 'admin' })).toEqual({
+      canEdit: true,
+      isAdmin: true,
+      canApprove: true,
+    });
+    expect(permissionsOf({ role: 'member' })).toEqual({
+      canEdit: true,
+      isAdmin: false,
+      canApprove: false,
+    });
+    expect(permissionsOf({ role: 'auditor' })).toEqual({
+      canEdit: false,
+      isAdmin: false,
+      canApprove: true,
+    });
+    expect(permissionsOf(null)).toEqual({ canEdit: false, isAdmin: false, canApprove: false });
+  });
+
+  it('lets admins and auditors approve proof, and nobody else', () => {
+    expect(canApprove({ role: 'admin' })).toBe(true);
+    expect(canApprove({ role: 'auditor' })).toBe(true);
+    expect(canApprove({ role: 'member' })).toBe(false);
+    expect(canApprove(null)).toBe(false);
   });
 
   it('knows an admin', () => {

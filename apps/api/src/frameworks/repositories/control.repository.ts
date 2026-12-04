@@ -2,23 +2,23 @@ import { Injectable } from '@nestjs/common';
 import { orgKey, orgOwned } from '../../core/org/keys';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { JobRole, ProofFrequency } from '@neeti-bharat/shared';
-import type { Control, Prisma } from '../../generated/prisma/client';
+import type { Control, EvidenceStatus, Prisma } from '../../generated/prisma/client';
 import { nextSortOrder } from '../utils/sort-order';
 
 /** A control with the policies that cover it (primary first) and the person it is assigned to. */
 export type ControlWithLinks = Control & {
   policies: { policyId: string; position: number }[];
   assignee: { id: string; name: string } | null;
-  /** Final proof only: a draft does not count. */
+  /** Proof that counts: final or approved. A draft does not. */
   _count: { evidence: number };
-  /** The requirements that have not been archived, each with its newest final proof and how many drafts it has. */
+  /** The requirements that have not been archived, each with its newest counting proof and how many drafts it has. */
   proofRequirements: {
     id: string;
     title: string;
     frequency: ProofFrequency;
     dueDate: Date | null;
     assignee: { id: string; name: string } | null;
-    evidence: { createdAt: Date }[];
+    evidence: { createdAt: Date; status: EvidenceStatus }[];
     /** `evidence` here is the count of drafts. */
     _count: { evidence: number };
   }[];
@@ -47,7 +47,7 @@ export interface NewControl extends ControlDetails {
 const WITH_LINKS = {
   policies: { select: { policyId: true, position: true }, orderBy: { position: 'asc' } },
   assignee: { select: { id: true, name: true } },
-  _count: { select: { evidence: { where: { status: 'final' } } } },
+  _count: { select: { evidence: { where: { status: { not: 'draft' } } } } },
   proofRequirements: {
     where: { archivedAt: null },
     select: {
@@ -57,10 +57,9 @@ const WITH_LINKS = {
       dueDate: true,
       assignee: { select: { id: true, name: true } },
       evidence: {
-        where: { status: 'final' },
-        select: { createdAt: true },
+        where: { status: { not: 'draft' } },
+        select: { createdAt: true, status: true },
         orderBy: { createdAt: 'desc' },
-        take: 1,
       },
       _count: { select: { evidence: { where: { status: 'draft' } } } },
     },

@@ -5,6 +5,7 @@ export type MailLocale = 'en';
 
 interface TemplateParams {
   signIn: { url: string; minutes: number };
+  passwordLink: { url: string; minutes: number };
   invitation: {
     url: string;
     days: number;
@@ -60,6 +61,20 @@ const TEMPLATES: Record<MailLocale, { [K in MailKey]: Template<K> }> = {
         button: { label: 'Sign in', url },
         note: 'If you did not ask for this, you can ignore this email. Nobody can sign in without the link.',
         footer: 'Neeti Bharat. Sent because someone asked to sign in with this email address.',
+      },
+    }),
+    passwordLink: ({ url, minutes }) => ({
+      subject: 'Set or reset your Neeti Bharat password',
+      content: {
+        preheader: `Choose a password. The link works once and expires in ${minutes} minutes.`,
+        heading: 'Set or reset your password',
+        paragraphs: [
+          `Use the button below to choose a password for signing in. The link works once and expires in ${minutes} minutes.`,
+        ],
+        button: { label: 'Choose a password', url },
+        note: 'If you did not ask for this, you can ignore this email. Your password stays as it is until someone uses the link.',
+        footer:
+          'Neeti Bharat. Sent because someone asked to set a password for this email address.',
       },
     }),
     invitation: ({ url, days, organization, inviter, role }) => ({

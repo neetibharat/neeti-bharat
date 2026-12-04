@@ -44,7 +44,8 @@ const matches = (item: ProofItemResponse, query: ProofListQuery): boolean =>
   NARROWINGS.every((narrows) => narrows(item, query));
 
 const inTab = (item: ProofItemResponse, tab: ProofTab): boolean =>
-  tab === 'all' || (tab === 'overdue' ? item.overdue : item.status === tab);
+  tab === 'all' ||
+  (tab === 'overdue' ? item.overdue : tab === 'approved' ? item.approved : item.status === tab);
 
 function countsOf(items: ProofItemResponse[]): ProofCounts {
   return {
@@ -54,6 +55,7 @@ function countsOf(items: ProofItemResponse[]): ProofCounts {
     draft: items.filter((item) => item.status === 'draft').length,
     due: items.filter((item) => item.status === 'due').length,
     provided: items.filter((item) => item.status === 'provided').length,
+    approved: items.filter((item) => item.approved).length,
   };
 }
 
@@ -97,10 +99,14 @@ function groupOf(items: ProofItemResponse[], tab: ProofTab): ProofControlGroup {
   };
 }
 
-/** How many controls each tab would hold: a control is in a tab when any of its requirements is. */
+/** A control is in a tab when any of its requirements is, except complete, which needs all of them provided. */
+const controlInTab = (group: ProofControlGroup, tab: ProofTab): boolean =>
+  tab === 'provided' ? group.counts.provided === group.counts.all : group.counts[tab] > 0;
+
+/** How many controls each tab would hold. */
 function controlCountsOf(groups: ProofControlGroup[]): ProofCounts {
   const counts = Object.fromEntries(
-    TABS.map((tab) => [tab, groups.filter((group) => group.counts[tab] > 0).length]),
+    TABS.map((tab) => [tab, groups.filter((group) => controlInTab(group, tab)).length]),
   );
   return counts as ProofCounts;
 }
@@ -118,7 +124,7 @@ export function proofByControl(
   for (const item of scope)
     byControl.set(item.controlId, [...(byControl.get(item.controlId) ?? []), item]);
   const groups = [...byControl.values()].map((items) => groupOf(items, query.tab));
-  const shown = groups.filter((group) => group.items.length > 0);
+  const shown = groups.filter((group) => controlInTab(group, query.tab));
   const start = (query.page - 1) * query.limit;
   return {
     groups: shown.slice(start, start + query.limit),

@@ -4,9 +4,16 @@ import type { ControlPolicyResponse, ControlStatus } from './checklist.js';
 export const EVIDENCE_KINDS = ['link', 'note', 'file'] as const;
 export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 
-/** Whether a piece of proof is still being worked on. Only final proof counts; a draft is kept so others can finish it. */
-export const EVIDENCE_STATUSES = ['draft', 'final'] as const;
+/**
+ * Whether a piece of proof is still being worked on, finished, or finished and accepted by a reviewer. A draft is kept
+ * so others can finish it and does not count; final and approved proof both count.
+ */
+export const EVIDENCE_STATUSES = ['draft', 'final', 'approved'] as const;
 export type EvidenceStatus = (typeof EVIDENCE_STATUSES)[number];
+
+/** What the person who adds or collects proof can choose. Approving is a reviewer's step, done on its own. */
+export const EVIDENCE_WORKING_STATUSES = ['draft', 'final'] as const;
+export type EvidenceWorkingStatus = (typeof EVIDENCE_WORKING_STATUSES)[number];
 
 export const EVIDENCE_TITLE_MAX_LENGTH = 120;
 export const EVIDENCE_NOTE_MAX_LENGTH = 2000;
@@ -134,6 +141,15 @@ export interface EvidenceResponse {
   fileType?: string;
   status: EvidenceStatus;
   addedByName: string;
+  /** Who approved it, while it is approved. */
+  approvedByName: string | null;
+  /** ISO date and time it was approved, while it is approved. */
+  approvedAt: string | null;
+  /** The reviewer's latest comment, on approved proof or on proof sent back as a draft. */
+  reviewNote: string | null;
+  reviewedByName: string | null;
+  /** ISO date and time of that comment. */
+  reviewedAt: string | null;
   /** ISO date and time. */
   createdAt: string;
 }
@@ -196,11 +212,32 @@ export interface EvidenceListResponse {
  */
 export type AddEvidenceRequest = (
   { kind: 'link'; title: string; url: string } | { kind: 'note'; title: string; note: string }
-) & { proofRequirementId?: string; status?: EvidenceStatus };
+) & { proofRequirementId?: string; status?: EvidenceWorkingStatus };
 
 /** Marks a piece of proof as a draft or as final, from `PUT .../evidence/:id/status`. */
 export interface SetEvidenceStatusRequest {
-  status: EvidenceStatus;
+  status: EvidenceWorkingStatus;
+}
+
+/** What a reviewer can decide about proof: accept it, or send it back to its author as a draft. */
+export const REVIEW_DECISIONS = ['approve', 'request_changes'] as const;
+export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
+
+export const REVIEW_COMMENT_MAX_LENGTH = 1000;
+
+/**
+ * A review of several pieces of proof of one control at once, from `POST /v1/controls/:id/evidence/review`. Approving
+ * takes final proof; asking for changes takes final or approved proof and needs a comment.
+ */
+export interface ReviewEvidenceRequest {
+  decision: ReviewDecision;
+  evidenceIds: string[];
+  comment?: string;
+}
+
+/** Approves a piece of proof, or takes the approval back, from `PUT .../evidence/:id/approval`. */
+export interface SetEvidenceApprovalRequest {
+  approved: boolean;
 }
 
 /** What a company can change about a requirement. */
@@ -220,6 +257,8 @@ export interface ProofItemResponse {
   title: string;
   frequency: ProofFrequency;
   status: ProofStatus;
+  /** Provided, and every piece of proof that counts for it has been approved. */
+  approved: boolean;
   controlId: string;
   controlTitle: string;
   /** The rule or group the control sits under, such as R6 or ORG. */
@@ -238,8 +277,19 @@ export interface ProofItemResponse {
 /** How many proof items the list shows on a page. */
 export const PROOF_PAGE_SIZE = 25;
 
-/** The tabs of the proof list. Overdue is not a status: it cuts across missing, draft and due again. */
-export const PROOF_TABS = ['all', 'overdue', 'missing', 'draft', 'due', 'provided'] as const;
+/**
+ * The tabs of the proof list. Overdue is not a status: it cuts across missing, draft and due again. Approved is not
+ * one either: it is the provided requirements whose proof has all been approved.
+ */
+export const PROOF_TABS = [
+  'all',
+  'overdue',
+  'missing',
+  'draft',
+  'due',
+  'provided',
+  'approved',
+] as const;
 export type ProofTab = (typeof PROOF_TABS)[number];
 
 /** How many items each tab would show for the current search and filters, so tabs and totals stay honest. */
