@@ -100,8 +100,8 @@ describe('download_evidence', () => {
   it('does not send the API key to the file server', async () => {
     const calls: Call[] = [];
     await run(await connect(calls), 'download_evidence', { folder, controlId: CONTROL.id });
-    const toFiles = calls.filter((call) => call.url.startsWith('https://files.test'));
-    const toApi = calls.filter((call) => call.url.startsWith('https://api.test'));
+    const toFiles = calls.filter((call) => new URL(call.url).origin === 'https://files.test');
+    const toApi = calls.filter((call) => new URL(call.url).origin === 'https://api.test');
     expect(toFiles.length).toBeGreaterThan(0);
     expect(toFiles.every((call) => !call.key)).toBe(true);
     expect(toApi.every((call) => call.key === 'secret-key')).toBe(true);
