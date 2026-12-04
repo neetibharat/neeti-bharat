@@ -113,7 +113,8 @@ export class CourseController {
     @UploadedFiles() files: UploadedFile[] | undefined,
     @Session() { user }: UserSession,
   ): Promise<CourseResponse> {
-    return this.service.addSlides(trainingId, files ?? [], actorOf(user));
+    // Multer sets this to an array; anything else is treated as no files, so the service answers FILE_REQUIRED.
+    return this.service.addSlides(trainingId, Array.isArray(files) ? files : [], actorOf(user));
   }
 
   @Put('slides/order')

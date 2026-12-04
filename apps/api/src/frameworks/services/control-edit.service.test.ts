@@ -56,6 +56,9 @@ function build(control: ControlWithLinks | null = existing()) {
   const activity = { record: vi.fn().mockResolvedValue(undefined) } as unknown as ActivityService;
   const frameworks = {
     control: vi.fn().mockResolvedValue({ id: 'x' }),
+    assertRuleOpen: vi.fn(async (id: string) => {
+      if (id === 'R-archived') throw new AppException('RULE_ARCHIVED', 409);
+    }),
     assertRule: vi.fn(async (id: string) => {
       if (id === 'R99') throw new AppException('VALIDATION_FAILED', 400);
       return { frameworkId: id.startsWith('custom-') ? 'custom-f1' : 'dpdp' };
@@ -178,6 +181,18 @@ describe('ControlEditService.archive and restore', () => {
     await expect(build().service.restore('DPDP-R7-02', actor)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+  });
+});
+
+describe('ControlEditService.restore under an archived rule', () => {
+  it('refuses a control whose rule is archived', async () => {
+    const { service, controls } = build(
+      existing({ archivedAt: new Date(), requirementId: 'R-archived' }),
+    );
+    await expect(service.restore('DPDP-R7-02', actor)).rejects.toMatchObject({
+      code: 'RULE_ARCHIVED',
+    });
+    expect(controls.setArchived).not.toHaveBeenCalled();
   });
 });
 

@@ -1,12 +1,16 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { isLocked } from '@neeti-bharat/shared';
 import { ActivityService, type ActivityActor } from '../../activity/services/activity.service';
-import { activeOrNotFound } from '../../core/common/active';
+import { activeOrNotFound, archivedOrNotFound } from '../../core/common/active';
 import { AppException } from '../../core/common/app.exception';
 import { newCustomId } from '../../core/common/ids';
 import type { Framework, Requirement } from '../../generated/prisma/client';
-import type { SaveFrameworkInput, SaveRequirementInput } from '../dto/framework.dto';
-import { aboutFramework, aboutRequirement } from '../utils/activity-subjects';
+import type {
+  RestoreRequirementInput,
+  SaveFrameworkInput,
+  SaveRequirementInput,
+} from '../dto/framework.dto';
+import { aboutControl, aboutFramework, aboutRequirement } from '../utils/activity-subjects';
 import { ControlRepository } from '../repositories/control.repository';
 import { FrameworkRepository } from '../repositories/framework.repository';
 import { RequirementRepository } from '../repositories/requirement.repository';
@@ -96,6 +100,33 @@ export class FrameworkEditService {
       action: 'REQUIREMENT_ARCHIVED',
       ...aboutRequirement(id, requirement, framework.name),
     });
+  }
+
+  /** Brings a rule back, and with it the controls archived under it when asked. Each is written to the log. */
+  async restoreRequirement(
+    id: string,
+    input: RestoreRequirementInput,
+    actor: ActivityActor,
+  ): Promise<void> {
+    const rule = archivedOrNotFound(await this.requirements.findOne(id));
+    const framework = await this.ownFramework(rule.frameworkId);
+    await this.requirements.setArchived(id, null);
+    await this.activity.record({
+      actor,
+      action: 'REQUIREMENT_RESTORED',
+      ...aboutRequirement(id, rule, framework.name),
+    });
+    if (input.withControls) await this.restoreControlsOf(id, actor);
+  }
+
+  private async restoreControlsOf(requirementId: string, actor: ActivityActor): Promise<void> {
+    const archived = (await this.controls.findArchived()).filter(
+      (control) => control.requirementId === requirementId,
+    );
+    await this.controls.restoreMany(archived.map((control) => control.id));
+    for (const control of archived) {
+      await this.activity.record({ actor, action: 'CONTROL_RESTORED', ...aboutControl(control) });
+    }
   }
 
   /** A framework that can change. One that is missing or archived is not found, and a locked built-in one is refused. */

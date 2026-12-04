@@ -48,7 +48,8 @@ function build(
     countSlides: vi.fn().mockResolvedValue(3),
     questions: vi.fn().mockResolvedValue(questions),
     slides: vi.fn().mockResolvedValue([]),
-    latestAttempt: vi.fn().mockResolvedValue(latest),
+    attemptOf: vi.fn().mockResolvedValue(latest),
+    reopenAttempt: vi.fn().mockImplementation(async (row) => ({ ...row, submittedAt: null })),
     lastPass: vi.fn().mockResolvedValue(null),
     startAttempt: vi.fn().mockImplementation(async (data) => attempt(data)),
     findAttempt: vi.fn().mockResolvedValue(latest),
@@ -103,9 +104,9 @@ describe('PublicCourseService.start', () => {
     const { service, courses } = build();
     const progress = await run(() => service.start('o1', 'secret', { email: 'asha@example.com' }));
     expect(courses.startAttempt).toHaveBeenCalledWith(
-      expect.objectContaining({ email: 'asha@example.com', personId: 'p1', slidesSeen: 0 }),
+      expect.objectContaining({ email: 'asha@example.com', personId: 'p1', slidesTotal: 3 }),
     );
-    expect(progress).toMatchObject({ slidesSeen: 0, slidesTotal: 3, passedOn: null });
+    expect(progress).toMatchObject({ slidesSeen: 0, slidesTotal: 3 });
   });
 
   it('picks up the run they left unfinished instead of starting another', async () => {
@@ -115,22 +116,23 @@ describe('PublicCourseService.start', () => {
     expect(progress.slidesSeen).toBe(2);
   });
 
-  it('lets someone who finished a run try again without looking at the slides twice', async () => {
-    const { service, courses } = build(
-      training(),
-      attempt({ slidesSeen: 3, submittedAt: now, passed: false }),
-    );
+  it('opens the same run again for someone who fell short, keeping the slides they saw', async () => {
+    const fell = attempt({ slidesSeen: 3, submittedAt: now, passed: false });
+    const { service, courses } = build(training(), fell);
     await run(() => service.start('o1', 'secret', { email: 'asha@example.com' }));
-    expect(courses.startAttempt).toHaveBeenCalledWith(expect.objectContaining({ slidesSeen: 3 }));
+    expect(courses.reopenAttempt).toHaveBeenCalledWith(fell, 3);
+    expect(courses.startAttempt).not.toHaveBeenCalled();
   });
 
-  it('starts over on the slides when they were changed since the last run', async () => {
+  it('refuses someone who has already passed', async () => {
     const { service, courses } = build(
       training(),
-      attempt({ slidesSeen: 2, slidesTotal: 2, submittedAt: now, passed: false }),
+      attempt({ slidesSeen: 3, submittedAt: now, passed: true }),
     );
-    await run(() => service.start('o1', 'secret', { email: 'asha@example.com' }));
-    expect(courses.startAttempt).toHaveBeenCalledWith(expect.objectContaining({ slidesSeen: 0 }));
+    await expect(
+      run(() => service.start('o1', 'secret', { email: 'asha@example.com' })),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(courses.reopenAttempt).not.toHaveBeenCalled();
   });
 
   it('refuses a course with no questions', async () => {

@@ -33,6 +33,11 @@ export interface SaveRequirementRequest {
   summary: string;
 }
 
+/** How to bring a rule back: on its own, or with the controls that were archived under it. */
+export interface RestoreRequirementRequest {
+  withControls: boolean;
+}
+
 /** One control a policy answers, with the framework and rule it sits under. */
 export interface PolicyCoverageItem {
   framework: { id: string; name: string; seal: string };

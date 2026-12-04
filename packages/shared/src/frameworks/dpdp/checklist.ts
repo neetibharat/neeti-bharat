@@ -104,6 +104,14 @@ export interface ArchivedControlResponse {
   title: string;
 }
 
+/** A rule that has been archived, with its archived controls, shown so it can be restored. */
+export interface ArchivedRuleResponse {
+  id: string;
+  reference: string;
+  title: string;
+  controls: ArchivedControlResponse[];
+}
+
 export interface RuleResponse {
   id: string;
   /** The framework it belongs to, such as dpdp. */
@@ -153,5 +161,7 @@ export interface RulePageResponse {
 export interface ChecklistResponse {
   framework: FrameworkResponse;
   rules: RuleResponse[];
+  /** Archived controls of rules that are still in use. */
   archived: ArchivedControlResponse[];
+  archivedRules: ArchivedRuleResponse[];
 }

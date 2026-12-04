@@ -185,7 +185,7 @@ describe('the public link', () => {
     expect(JSON.stringify(reply.body)).not.toContain('correctIndex');
   });
 
-  it('marks a try that falls short, keeps it, and lets them try again without the slides', async () => {
+  it('marks a try that falls short, keeps it, and opens the same run again without the slides', async () => {
     const asked = await anonymous().get<PublicQuestionsResponse>(
       publicUrl(`/attempts/${progress.attemptId}/questions`),
     );
@@ -215,7 +215,8 @@ describe('the public link', () => {
       email: 'asha@course.test',
     });
     expect(retry.body.slidesSeen).toBe(3);
-    expect(retry.body.attemptId).not.toBe(progress.attemptId);
+    // An email has one run, which a try that falls short opens again.
+    expect(retry.body.attemptId).toBe(progress.attemptId);
     progress = retry.body;
   });
 
@@ -244,23 +245,25 @@ describe('the public link', () => {
       world.org,
     );
     expect(mine.body.items[0]?.status).toBe('done');
+
+    const restart = await anonymous().post(publicUrl('/start'), { email: 'asha@course.test' });
+    expect(restart.status).toBe(409);
   });
 });
 
 describe('the results', () => {
   it('lists every run against the email, with who they are when they are on the People list', async () => {
     const list = await world.alice.get<AttemptListResponse>(`${courseUrl()}/attempts`, world.org);
-    expect(list.body.counts).toEqual({ all: 2, passed: 1, failed: 1, inProgress: 0 });
+    expect(list.body.counts).toEqual({ all: 1, passed: 1, failed: 0, inProgress: 0 });
     expect(list.body.attempts.map((row) => [row.email, row.passed, row.score])).toEqual([
       ['asha@course.test', true, 2],
-      ['asha@course.test', false, 1],
     ]);
     expect(list.body.attempts[0]?.personName).toBe('Asha Rao');
     const failed = await world.alice.get<AttemptListResponse>(
       `${courseUrl()}/attempts?filter=failed&q=ASHA`,
       world.org,
     );
-    expect(failed.body.total).toBe(1);
+    expect(failed.body.total).toBe(0);
   });
 
   it('shows every answer as it was asked, even after the question is changed', async () => {

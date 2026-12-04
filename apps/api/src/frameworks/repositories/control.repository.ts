@@ -101,6 +101,14 @@ export class ControlRepository {
     });
   }
 
+  /** Brings back the given archived controls. */
+  async restoreMany(ids: string[]): Promise<void> {
+    await this.prisma.db.control.updateMany({
+      where: { id: { in: ids }, archivedAt: { not: null } },
+      data: { archivedAt: null },
+    });
+  }
+
   findOne(id: string): Promise<ControlWithLinks | null> {
     return this.prisma.db.control.findUnique({ where: orgKey(id), include: WITH_LINKS });
   }

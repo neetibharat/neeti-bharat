@@ -3,7 +3,7 @@ import type { SetupAnswers } from '@neeti-bharat/shared';
 import { activeOrNotFound } from '../../core/common/active';
 import { AppException } from '../../core/common/app.exception';
 import { ProfileService } from '../../profile/services/profile.service';
-import type { Framework } from '../../generated/prisma/client';
+import type { Framework, Requirement } from '../../generated/prisma/client';
 import { FrameworkRepository } from '../repositories/framework.repository';
 import { RequirementRepository } from '../repositories/requirement.repository';
 import type { RequirementRow } from '../utils/checklist-view';
@@ -46,6 +46,17 @@ export class RuleReader {
       throw new AppException('VALIDATION_FAILED', HttpStatus.BAD_REQUEST);
     }
     return { frameworkId: rule.frameworkId };
+  }
+
+  /** The rules that have been archived, for the list that restores them. */
+  archivedOf(frameworkId: string): Promise<Requirement[]> {
+    return this.requirements.findArchived(frameworkId);
+  }
+
+  /** A control cannot come back under a rule that is archived, or it would sit where nobody sees it. */
+  async assertNotArchived(id: string): Promise<void> {
+    const rule = await this.requirements.findOne(id);
+    if (rule?.archivedAt) throw new AppException('RULE_ARCHIVED', HttpStatus.CONFLICT);
   }
 
   /** Every framework and every rule, with the set-up answers, read once. */
