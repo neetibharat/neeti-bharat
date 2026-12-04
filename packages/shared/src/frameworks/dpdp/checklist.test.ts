@@ -30,11 +30,10 @@ describe('computeControlStatus', () => {
   it('is in progress once a draft of the proof is uploaded, but is never done on a draft alone', () => {
     expect(computeControlStatus(['draft'], proof(1, 0, 0, 1))).toBe('in_progress');
     expect(computeControlStatus(['approved'], proof(1, 0, 0, 1))).toBe('in_progress');
-    expect(computeControlStatus(['approved'], proof(0, 0, 0, 0))).toBe('in_progress');
   });
 
-  it('stays in progress when every policy is approved but the proof is not in', () => {
-    expect(computeControlStatus(['approved'], none)).toBe('in_progress');
+  it('stays in progress when every policy is approved but the proof it asks for is not in', () => {
+    expect(computeControlStatus(['approved'], proof(3, 0))).toBe('in_progress');
     expect(computeControlStatus(['approved'], proof(3, 2))).toBe('in_progress');
   });
 
@@ -46,8 +45,18 @@ describe('computeControlStatus', () => {
     expect(computeControlStatus(['approved', 'approved'], proof(3, 3))).toBe('done');
   });
 
-  it('for a control with no requirements, any proof at all is enough', () => {
+  it('for a control that asks for no proof, approved policies are enough', () => {
+    expect(computeControlStatus(['approved'], none)).toBe('done');
+    expect(computeControlStatus(['approved', 'approved'], none)).toBe('done');
     expect(computeControlStatus(['approved'], proof(0, 0, 1))).toBe('done');
+  });
+
+  it('for a control that asks for no proof, a policy still waiting keeps it open', () => {
+    expect(computeControlStatus(['approved', 'in_review'], none)).toBe('in_progress');
+  });
+
+  it('for a control with no policies and no requirements, it needs some proof to be done', () => {
     expect(computeControlStatus([], proof(0, 0, 1))).toBe('done');
+    expect(computeControlStatus([], none)).toBe('not_started');
   });
 });

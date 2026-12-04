@@ -50,6 +50,14 @@ A new account needs the first-install claim (`INITIAL_ADMIN_EMAIL`, the only ema
 
 Set `OPEN_SIGNUP=true` to let anyone with a working email sign up without an invitation, as a hosted service does. They land in no organisation, make their own, and are its admin; they see nothing of any other. It is off by default, and `INITIAL_ADMIN_EMAIL` still applies to production installs.
 
+## Passwords
+
+A person with an account can sign in with a password as well as the emailed link, Google or Microsoft. There is no sign-up with a password: an account always starts from an invitation, a sign-in link or Google or Microsoft, so nobody can claim an invited address with a password of their own.
+
+A password is set from **Forgot your password, or never set one?** under the password field on the sign-in page (`/forgot-password`). It emails a link that works once and expires after 30 minutes, and the page it opens (`/reset-password`) takes the new password twice. The same route sets a first password and changes an existing one. The page never says whether an address has an account. Passwords are at least 12 characters (`PASSWORD_MIN_LENGTH` in `packages/shared`). Choosing a new password signs the person out everywhere else.
+
+Better Auth does the work (`emailAndPassword` in `apps/api/src/auth/auth.factory.ts`, with `disableSignUp` on). Password sign-in is limited to 10 tries a minute and password emails to 5 a minute, counted per client address, in production. Who may sign in is the same for every method, as above.
+
 ## Invitations across organisations
 
 An invitation belongs to the organisation that sent it. Each time a session starts (every sign-in), the person joins every organisation that has an open invitation to them, so an organisation that invites someone who already has an account appears the next time they sign in. `GET /v1/me` only reads. In each organisation the person is added to People and `USER_CREATED` is written to that organisation's log. The same email can have an open invitation from several organisations at once.

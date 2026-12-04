@@ -36,7 +36,7 @@ With `SMTP_HOST` empty, links are printed to the API log. That works for develop
 
 - The first person to sign in makes the first organisation and becomes its **admin**. Set `INITIAL_ADMIN_EMAIL` to the address that may do this: it is required in production, so nobody else can claim a new install. Without it (development only), anyone can.
 - After that, only people an admin has given a login can sign in: add them under Settings, People, which sends the invitation. See [organisations](organizations.md) for how one install holds several. An invitation is valid for 7 days. **Resend invitation** on the person's row sends a fresh link for another 7 days, also after the first one has run out.
-- Sign-in methods: an email link (always on), plus Google and Microsoft if you set them up below.
+- Sign-in methods: an email link (always on), a password (always on, see [organisations](organizations.md#passwords)), plus Google and Microsoft if you set them up below.
 
 ## 4. Microsoft sign-in (optional)
 

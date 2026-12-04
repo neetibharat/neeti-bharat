@@ -3,11 +3,17 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { APIError } from 'better-auth/api';
 import { magicLink } from 'better-auth/plugins';
+import { PASSWORD_MIN_LENGTH } from '@neeti-bharat/shared';
 import type { LeadTrackingService } from '../core/lead-tracking/lead-tracking.service';
 import type { MailService } from '../core/mail/mail.service';
 import type { PrismaService } from '../core/prisma/prisma.service';
 import type { AccessPolicyService } from './services/access-policy.service';
-import { MAGIC_LINK_MINUTES, signInEmail } from './utils/sign-in-email';
+import {
+  MAGIC_LINK_MINUTES,
+  PASSWORD_LINK_MINUTES,
+  passwordEmail,
+  signInEmail,
+} from './utils/sign-in-email';
 
 const logger = new Logger('SignIn');
 
@@ -85,6 +91,29 @@ function sessionHooks(access: AccessPolicyService) {
   };
 }
 
+/**
+ * A password is added to an account that already exists, never made at sign-up: the account comes from an
+ * invitation, a sign-in link or Google or Microsoft, and the emailed link proves the person owns the address. So
+ * nobody can claim an invited address with a password of their own.
+ */
+function passwordSettings(mail: MailService) {
+  return {
+    enabled: true,
+    disableSignUp: true,
+    minPasswordLength: PASSWORD_MIN_LENGTH,
+    resetPasswordTokenExpiresIn: PASSWORD_LINK_MINUTES * 60,
+    revokeSessionsOnPasswordReset: true,
+    // Better Auth calls this only for an address that has an account. It is not awaited, so the answer takes the
+    // same time whether the address has one or not.
+    sendResetPassword: ({ user, url }: { user: { email: string }; url: string }) => {
+      void mail
+        .send(passwordEmail(user.email, url))
+        .catch((error: unknown) => logger.error(`Password email failed: ${String(error)}`));
+      return Promise.resolve();
+    },
+  };
+}
+
 /** The one Better Auth instance. Its Prisma adapter is the only database access outside a repository. */
 export function createAuth({ settings, prisma, mail, access, leads }: AuthDeps) {
   return betterAuth({
@@ -101,8 +130,13 @@ export function createAuth({ settings, prisma, mail, access, leads }: AuthDeps) 
     rateLimit: {
       window: 60,
       max: 100,
-      customRules: { '/sign-in/magic-link': { window: 60, max: 5 } },
+      customRules: {
+        '/sign-in/magic-link': { window: 60, max: 5 },
+        '/sign-in/email': { window: 60, max: 10 },
+        '/request-password-reset': { window: 60, max: 5 },
+      },
     },
+    emailAndPassword: passwordSettings(mail),
     // Same email, different method: one person, one account.
     account: { accountLinking: { enabled: true, trustedProviders: linkableProviders(settings) } },
     plugins: [

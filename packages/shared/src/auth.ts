@@ -1,5 +1,8 @@
 import type { OrganizationSummary } from './organizations.js';
 
+/** The shortest password the API takes. The sign-in screens check it too, so a short one is not sent. */
+export const PASSWORD_MIN_LENGTH = 12;
+
 /**
  * Which sign-in methods besides the email link are switched on, and whether a stranger may make an account
  * (`OPEN_SIGNUP`), from `GET /v1/auth/providers`.

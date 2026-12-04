@@ -9,6 +9,8 @@ import { Button } from '@/components/base/button/button';
 import { Input } from '@/components/base/input/input';
 import { authClient } from '@/lib/auth-client';
 import { useErrorMessage } from '@/lib/hooks/use-error-message';
+import { AuthHeading } from './auth-heading';
+import { PasswordSignIn } from './password-sign-in';
 import { SocialButtons } from './social-buttons';
 
 type Status = 'idle' | 'sending' | 'sent';
@@ -42,7 +44,36 @@ export interface SignInFormProps {
   initialError?: ErrorCode;
 }
 
+/** The emailed link, or a password when the person has set one. Both lead to the same session. */
 export function SignInForm({ providers, initialError }: SignInFormProps) {
+  const t = useTranslations('auth.signIn');
+  const [usePassword, setUsePassword] = useState(false);
+  const open = providers.openSignup ? 'Open' : '';
+  const mode = usePassword ? 'password' : 'link';
+  return (
+    <>
+      <AuthHeading
+        title={t(mode === 'password' ? 'passwordTitle' : `title${open}`)}
+        description={t(mode === 'password' ? `passwordDescription${open}` : `description${open}`)}
+      />
+      {usePassword ? (
+        <PasswordSignIn providers={providers} onUseLink={() => setUsePassword(false)} />
+      ) : (
+        <LinkSignIn
+          providers={providers}
+          initialError={initialError}
+          onUsePassword={() => setUsePassword(true)}
+        />
+      )}
+    </>
+  );
+}
+
+function LinkSignIn({
+  providers,
+  initialError,
+  onUsePassword,
+}: SignInFormProps & { onUsePassword: () => void }) {
   const t = useTranslations('auth.signIn');
   const [email, setEmail] = useState('');
   const { status, error, request, reset } = useMagicLinkRequest(initialError);
@@ -72,6 +103,9 @@ export function SignInForm({ providers, initialError }: SignInFormProps) {
           {t('submit')}
         </Button>
       </form>
+      <Button color="tertiary" onPress={onUsePassword}>
+        {t('usePassword')}
+      </Button>
       <SocialButtons providers={providers} />
       <p className="text-center text-label text-fg-subtle">{t('firstRunHint')}</p>
     </div>

@@ -125,6 +125,15 @@
       "sentTitle": "Check your email",
       "sentBody": "If {email} can sign in here, a sign-in link is on its way. It works once and expires in 5 minutes. If it does not arrive, check your spam folder.",
       "useAnother": "Use a different email",
+      "passwordTitle": "Sign in with your password",
+      "passwordDescription": "For an account that already has a password. If you have never set one, use the link under the password box, or ask an admin to invite you.",
+      "passwordDescriptionOpen": "For an account that already has a password. New here, or never set one? Choose “Email me a sign-in link instead”: it creates your account.",
+      "usePassword": "Sign in with a password instead",
+      "useLink": "Email me a sign-in link instead",
+      "passwordLabel": "Password",
+      "passwordSubmit": "Sign in",
+      "forgot": "Forgot your password, or never set one?",
+      "wrongPassword": "That email and password do not match. If you have not set a password yet, use the link below the password to choose one.",
       "or": "or",
       "continueWithGoogle": "Continue with Google",
       "continueWithMicrosoft": "Continue with Microsoft",
@@ -148,6 +157,32 @@
         },
         "footer": "Open source. Free to host yourself."
       }
+    },
+    "forgot": {
+      "title": "Set or reset your password",
+      "description": "Enter the email you sign in with and we will send you a link to choose a password. It works for a first password too.",
+      "emailLabel": "Work email",
+      "emailPlaceholder": "you@company.in",
+      "submit": "Email me a link",
+      "sentTitle": "Check your email",
+      "sentBody": "If {email} has an account here, a link to choose a password is on its way. It works once and expires in 30 minutes. If it does not arrive, check your spam folder.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a password",
+      "description": "Pick a password you will use to sign in. You can still use a sign-in link whenever you like.",
+      "newLabel": "New password",
+      "hint": "At least {min} characters.",
+      "tooShort": "Use at least {min} characters.",
+      "againLabel": "Type it again",
+      "mismatch": "The two passwords are not the same.",
+      "submit": "Save password",
+      "doneTitle": "Password saved",
+      "doneBody": "You can now sign in with your email and password. Any other device you were signed in on has been signed out.",
+      "toSignIn": "Go to sign in",
+      "expiredTitle": "This link no longer works",
+      "expiredBody": "A link can be used once and expires after 30 minutes. Ask for a new one and try again.",
+      "askAgain": "Email me a new link"
     },
     "signOut": "Sign out"
   },
