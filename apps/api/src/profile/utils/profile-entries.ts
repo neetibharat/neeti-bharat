@@ -85,7 +85,8 @@ export function customKeyFor(label: string): string {
   const slug = label
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    // The run of dashes above is already one, so at most one can be left at each end.
+    .replace(/^-|-$/g, '')
     .slice(0, 40);
   return slug ? `${CUSTOM_KEY_PREFIX}${slug}` : '';
 }
