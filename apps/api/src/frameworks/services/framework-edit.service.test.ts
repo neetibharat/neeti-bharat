@@ -29,6 +29,11 @@ function build(options: { found?: unknown; rule?: unknown; controlCount?: number
   const controls = {
     countActiveInFramework: vi.fn().mockResolvedValue(options.controlCount ?? 0),
     countActiveInRequirement: vi.fn().mockResolvedValue(options.controlCount ?? 0),
+    findArchived: vi.fn().mockResolvedValue([
+      { id: 'c1', title: 'Review access', requirementId: 'custom-r1' },
+      { id: 'c2', title: 'Other rule control', requirementId: 'custom-r2' },
+    ]),
+    restoreMany: vi.fn().mockResolvedValue(undefined),
   } as unknown as ControlRepository;
   const activity = { record: vi.fn().mockResolvedValue(undefined) } as unknown as ActivityService;
   return {
@@ -36,6 +41,7 @@ function build(options: { found?: unknown; rule?: unknown; controlCount?: number
     frameworks,
     requirements,
     activity,
+    controls,
   };
 }
 
@@ -131,6 +137,41 @@ describe('FrameworkEditService rules', () => {
     const archived = { ...ownRule, archivedAt: new Date() };
     await expect(
       build({ rule: archived }).service.archiveRequirement('custom-r1', actor),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('FrameworkEditService restoreRequirement', () => {
+  const archivedRule = { ...ownRule, archivedAt: new Date() };
+
+  it('brings a rule back on its own, and records it', async () => {
+    const { service, requirements, controls, activity } = build({ rule: archivedRule });
+    await service.restoreRequirement('custom-r1', { withControls: false }, actor);
+    expect(requirements.setArchived).toHaveBeenCalledWith('custom-r1', null);
+    expect(controls.restoreMany).not.toHaveBeenCalled();
+    expect(activity.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'REQUIREMENT_RESTORED' }),
+    );
+  });
+
+  it('brings back only the controls of that rule when asked, recording each', async () => {
+    const { service, controls, activity } = build({ rule: archivedRule });
+    await service.restoreRequirement('custom-r1', { withControls: true }, actor);
+    expect(controls.restoreMany).toHaveBeenCalledWith(['c1']);
+    expect(activity.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'CONTROL_RESTORED',
+        details: expect.objectContaining({ controlId: 'c1' }),
+      }),
+    );
+  });
+
+  it('does not find a rule that is missing or not archived', async () => {
+    await expect(
+      build({ rule: null }).service.restoreRequirement('x', { withControls: false }, actor),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(
+      build().service.restoreRequirement('custom-r1', { withControls: false }, actor),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

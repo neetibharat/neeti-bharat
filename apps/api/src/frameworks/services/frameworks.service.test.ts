@@ -58,7 +58,9 @@ function build(
 ) {
   const controls = {
     findActive: vi.fn().mockResolvedValue([stored, orgControl].filter(Boolean)),
-    findArchived: vi.fn().mockResolvedValue([]),
+    findArchived: vi
+      .fn()
+      .mockResolvedValue([{ id: 'DPDP-R4-01', title: 'Register', requirementId: 'R4' }]),
     findOne: vi.fn().mockResolvedValue(stored),
     update: vi.fn().mockResolvedValue({}),
   } as unknown as ControlRepository;
@@ -73,6 +75,9 @@ function build(
   } as unknown as PolicyRepository;
   const requirements = {
     findActive: vi.fn().mockResolvedValue(dpdpRows().requirements),
+    findArchived: vi
+      .fn()
+      .mockResolvedValue([{ id: 'R4', reference: 'Rule 4', title: 'Consent Managers' }]),
     findAllActive: vi.fn().mockResolvedValue(dpdpRows().requirements),
   } as unknown as RequirementRepository;
   const frameworkRepo = {
@@ -148,6 +153,17 @@ describe('FrameworksService.checklist', () => {
       'DPDP-R6-01',
     ]);
     expect(rules.at(-1)).toMatchObject({ id: 'ORG' });
+  });
+  it('lists archived rules with the archived controls under them', async () => {
+    const { archivedRules } = await build().service.checklist('dpdp');
+    expect(archivedRules).toEqual([
+      {
+        id: 'R4',
+        reference: 'Rule 4',
+        title: 'Consent Managers',
+        controls: [{ id: 'DPDP-R4-01', title: 'Register' }],
+      },
+    ]);
   });
 
   it('sends organisation-wide controls to the DPO, and names who holds that job', async () => {

@@ -23,7 +23,7 @@ import {
   type PolicyBriefs,
   type RoleHolders,
 } from '../utils/checklist-view';
-import { coverageOf, frameworkView, summaryOf } from '../utils/framework-view';
+import { archivedRuleViews, coverageOf, frameworkView, summaryOf } from '../utils/framework-view';
 import { policyView } from '../utils/policy-view';
 
 @Injectable()
@@ -45,8 +45,22 @@ export class FrameworksService {
     const framework = await this.rules.framework(frameworkId);
     const rules = await this.rulesOf(framework.id);
     const ids = new Set(rules.map((rule) => rule.id));
-    const archived = (await this.controls.findArchived()).filter((c) => ids.has(c.requirementId));
-    return { framework: frameworkView(framework), rules, archived };
+    const [archivedControls, archivedRules] = await Promise.all([
+      this.controls.findArchived(),
+      this.rules.archivedOf(framework.id),
+    ]);
+    const archived = archivedControls.filter((c) => ids.has(c.requirementId));
+    return {
+      framework: frameworkView(framework),
+      rules,
+      archived,
+      archivedRules: archivedRuleViews(archivedRules, archivedControls),
+    };
+  }
+
+  /** Brings a control back only under a rule that is in use. */
+  assertRuleOpen(id: string): Promise<void> {
+    return this.rules.assertNotArchived(id);
   }
 
   /** One rule with its controls, and the policies that cover them. A rule of another framework, or an archived one, is not found. */

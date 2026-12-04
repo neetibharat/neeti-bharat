@@ -6,6 +6,7 @@ import {
   REQUIREMENT_REFERENCE_MAX_LENGTH,
   REQUIREMENT_SUMMARY_MAX_LENGTH,
   REQUIREMENT_TITLE_MAX_LENGTH,
+  type RestoreRequirementRequest,
 } from '@neeti-bharat/shared';
 import { z } from 'zod';
 
@@ -21,7 +22,12 @@ export const saveRequirementSchema = z.object({
   summary: z.string().trim().max(REQUIREMENT_SUMMARY_MAX_LENGTH),
 });
 
+export const restoreRequirementSchema = z.object({
+  withControls: z.boolean(),
+}) satisfies z.ZodType<RestoreRequirementRequest>;
+
 export type SaveFrameworkInput = z.output<typeof saveFrameworkSchema>;
+export type RestoreRequirementInput = z.output<typeof restoreRequirementSchema>;
 export type SaveRequirementInput = z.output<typeof saveRequirementSchema>;
 
 // Swagger reads the request shape from these classes; validation uses the schemas above.
@@ -45,4 +51,9 @@ export class SaveRequirementDto {
 
   @ApiProperty({ maxLength: REQUIREMENT_SUMMARY_MAX_LENGTH, description: 'May be empty' })
   summary!: string;
+}
+
+export class RestoreRequirementDto {
+  @ApiProperty({ description: 'True to bring back the controls archived under the rule as well' })
+  withControls!: boolean;
 }

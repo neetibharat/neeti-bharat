@@ -1,5 +1,6 @@
 import type {
   PolicyCoverageResponse,
+  RestoreRequirementRequest,
   SaveFrameworkRequest,
   SaveRequirementRequest,
 } from '@neeti-bharat/shared';
@@ -61,6 +62,14 @@ export const ruleEditApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: [...CHANGES.rule],
     }),
+    restoreRule: build.mutation<void, { id: string } & RestoreRequirementRequest>({
+      query: ({ id, ...body }) => ({
+        url: `/requirements/${encodeURIComponent(id)}/restore`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [...CHANGES.rule, 'Checklist'],
+    }),
   }),
 });
 
@@ -71,4 +80,9 @@ export const {
   useArchiveFrameworkMutation,
 } = frameworkEditApi;
 
-export const { useCreateRuleMutation, useUpdateRuleMutation, useArchiveRuleMutation } = ruleEditApi;
+export const {
+  useCreateRuleMutation,
+  useUpdateRuleMutation,
+  useArchiveRuleMutation,
+  useRestoreRuleMutation,
+} = ruleEditApi;
