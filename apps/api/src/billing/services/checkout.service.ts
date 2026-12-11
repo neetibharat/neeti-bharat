@@ -4,6 +4,7 @@ import { AppException } from '../../core/common/app.exception';
 import type { BillingPlan } from '../../generated/prisma/client';
 import { GatewayError, SubscriptionGateway } from '../gateways/subscription-gateway';
 import { isEntitled } from '../utils/entitlement';
+import { chargedAmountMinor } from '../utils/plan-mapper';
 import { PlanRepository } from '../repositories/plan.repository';
 import { SubscriptionRepository } from '../repositories/subscription.repository';
 
@@ -130,14 +131,14 @@ export class CheckoutService {
     const price = [
       this.gateway.provider,
       this.gateway.environment,
-      plan.amountMinor,
+      chargedAmountMinor(plan),
       plan.currency,
       plan.interval,
     ].join(':');
     if (plan.providerPlanId && plan.providerPlanFor === price) return plan.providerPlanId;
     const providerPlanId = await this.gateway.createPlan({
       name: plan.name,
-      amountMinor: plan.amountMinor,
+      amountMinor: chargedAmountMinor(plan),
       currency: plan.currency,
       interval: plan.interval,
     });

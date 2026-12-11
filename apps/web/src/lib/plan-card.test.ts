@@ -6,6 +6,7 @@ const plan = (over: Partial<BillingPlanSummary> = {}): BillingPlanSummary => ({
   key: 'growth',
   name: 'Growth',
   amountMinor: 599900,
+  taxPercent: 18,
   currency: 'INR',
   interval: 'monthly',
   trialDays: 0,

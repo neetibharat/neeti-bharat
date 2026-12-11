@@ -108,7 +108,9 @@ function PlanCard({ billing, plan }: { billing: BillingSummary; plan: BillingPla
       title={plan.name}
       description={
         plan.amountMinor > 0
-          ? `${formatPlanPrice(plan, locale)} · ${t(`interval.${plan.interval}`)}`
+          ? `${formatPlanPrice(plan, locale)} · ${t(`interval.${plan.interval}`)}${
+              plan.taxPercent > 0 ? `, ${t('gst', { percent: plan.taxPercent })}` : ''
+            }`
           : undefined
       }
       actions={<Badge color={badge.color}>{badgeText}</Badge>}
