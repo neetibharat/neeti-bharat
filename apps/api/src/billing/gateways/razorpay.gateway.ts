@@ -109,6 +109,10 @@ export class RazorpayGateway extends SubscriptionGateway {
     this.webhookSecret = config.get('RAZORPAY_WEBHOOK_SECRET', { infer: true });
   }
 
+  get environment(): string {
+    return this.keyId?.startsWith('rzp_live_') ? 'live' : 'test';
+  }
+
   get configured(): boolean {
     return Boolean(this.keyId && this.keySecret && this.webhookSecret);
   }

@@ -41,6 +41,15 @@ Cancelling during a free trial is not handled: Razorpay may refuse a cycle-end c
 
 Admins can read the charges on the subscription (`GET /v1/billing/invoices`, paged). They come from the provider, so a provider outage shows as `BILLING_UNAVAILABLE`.
 
+## Going live
+
+Razorpay's test and live modes are separate: keys, plans, subscriptions and webhooks made in one do not exist in the other.
+
+1. Put the live `RAZORPAY_KEY_ID` (`rzp_live_…`), `RAZORPAY_KEY_SECRET` and a new `RAZORPAY_WEBHOOK_SECRET` in the deployment, and add the webhook in Razorpay's live dashboard.
+2. Plans need nothing by hand. Each plan remembers which provider, mode and price its Razorpay plan was made for, so the first live checkout makes a new one.
+3. Subscriptions bought in test mode do not exist in live mode and will never get a webhook. Before opening to customers, end the ones still marked as working so they do not keep access for free: look for `subscriptions` rows with a `providerSubscriptionId` made during testing, and set their `status` to `ended`, or point their organisations at nothing.
+4. Razorpay must have Subscriptions enabled on the live account.
+
 ## Changing the payment provider
 
 Only `billing/gateways/razorpay.gateway.ts` knows Razorpay. Everything else uses `SubscriptionGateway`, which speaks in neutral terms (create a plan, create a subscription, cancel, parse a webhook into an event). To change provider:
