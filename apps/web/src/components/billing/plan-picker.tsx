@@ -31,7 +31,8 @@ function PlanPrice({ plan }: { plan: BillingPlanSummary }) {
         {formatPlanPrice(plan, locale)}
       </p>
       <p className="text-label text-fg-muted">
-        {t(`interval.${plan.interval}`)} {t('gst')}
+        {t(`interval.${plan.interval}`)}
+        {plan.taxPercent > 0 && ` ${t('gst', { percent: plan.taxPercent })}`}
       </p>
     </div>
   );

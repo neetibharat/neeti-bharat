@@ -4201,7 +4201,7 @@
   },
   "billing": {
     "plan": {
-      "gst": "+ GST",
+      "gst": "+ {percent}% GST",
       "interval": {
         "monthly": "per month",
         "yearly": "per year"
@@ -4283,8 +4283,8 @@
       "noPlan": "This organisation has no plan.",
       "askAdmin": "Ask an admin of this organisation to change the plan, cancel it or see the invoices.",
       "interval": {
-        "monthly": "per month, plus GST",
-        "yearly": "per year, plus GST"
+        "monthly": "per month",
+        "yearly": "per year"
       },
       "state": {
         "none": "No plan",
@@ -4355,7 +4355,8 @@
           "member": "You can read and change records. People, billing and settings are for admins.",
           "auditor": "You can read everything and change nothing."
         }
-      }
+      },
+      "gst": "plus {percent}% GST"
     },
     "paymentLink": {
       "action": "Pay or change card",

@@ -5,6 +5,10 @@ import type { BillingPlan } from '../../generated/prisma/client';
 export const featuresOf = (plan: Pick<BillingPlan, 'features'>): PlanFeature[] =>
   PLAN_FEATURES.filter((feature) => plan.features.includes(feature));
 
+/** What a buyer is charged: the price with its GST added, rounded to the smallest unit. */
+export const chargedAmountMinor = (plan: Pick<BillingPlan, 'amountMinor' | 'taxPercent'>): number =>
+  Math.round((plan.amountMinor * (100 + plan.taxPercent)) / 100);
+
 /** `names` are the plan names by key, to say which plan this one builds on. */
 export function toPlanSummary(
   plan: BillingPlan,
@@ -14,6 +18,7 @@ export function toPlanSummary(
     key: plan.key,
     name: plan.name,
     amountMinor: plan.amountMinor,
+    taxPercent: plan.taxPercent,
     currency: plan.currency,
     interval: plan.interval,
     trialDays: plan.trialDays,

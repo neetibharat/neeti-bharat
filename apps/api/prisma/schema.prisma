@@ -1194,6 +1194,8 @@ model BillingPlan {
   name              String
   /// The smallest unit of the currency, before tax.
   amountMinor       Int
+  /// GST added on top of the price at checkout, in percent. 0 for a plan that is given or not taxed.
+  taxPercent        Int             @default(18)
   currency          String          @default("INR")
   interval          BillingInterval @default(monthly)
   /// Free days before the first charge. 0 turns the trial off for this plan.

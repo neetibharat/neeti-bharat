@@ -14,6 +14,7 @@ const WEBHOOK_SECRET = 'whsec_end_to_end';
 const BUYER = 'carol@buyer.test';
 const realFetch = globalThis.fetch;
 
+const planAmounts: number[] = [];
 const world = {} as { app: TestApp; anonymous: Client; checkout: CheckoutResponse; org: string };
 let clock = 1_790_000_000;
 
@@ -39,6 +40,7 @@ function fakeRazorpay() {
     }
     if (url.endsWith('/cancel'))
       return new Response(JSON.stringify({ id: 'cancelled' }), { status: 200 });
+    if (url.endsWith('/plans')) planAmounts.push(JSON.parse(String(init?.body)).item.amount);
     const id = url.endsWith('/plans') ? `plan_${(planCount += 1)}` : `sub_${(subCount += 1)}`;
     return new Response(JSON.stringify({ id }), { status: 200 });
   });
@@ -116,6 +118,8 @@ describe('paid access', () => {
     });
     expect(opened.status).toBe(200);
     expect(opened.body.clientConfig).toEqual({ key: 'rzp_test_e2e', subscription_id: 'sub_1' });
+    // Razorpay is asked for the price with 18% GST added: 5,999.00 becomes 7,078.82.
+    expect(planAmounts).toEqual([707882]);
     world.checkout = opened.body;
     const status = await world.anonymous.get<CheckoutStatusResponse>(
       `/v1/billing/checkout/${world.checkout.subscriptionId}`,

@@ -29,6 +29,8 @@ export interface BillingPlanSummary {
   key: string;
   name: string;
   amountMinor: number;
+  /** GST added on top of the price at checkout, in percent. */
+  taxPercent: number;
   currency: string;
   interval: BillingInterval;
   /** Free days before the first charge. 0 means no trial. */

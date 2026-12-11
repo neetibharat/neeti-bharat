@@ -10,6 +10,7 @@ const plan = (key: string) => ({
   trialDays: 0,
   seatLimit: null,
   organizationLimit: null,
+  taxPercent: 18,
   includesPlanName: null,
   storageLimitMb: null,
   features: [],
