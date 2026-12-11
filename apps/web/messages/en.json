@@ -2880,7 +2880,7 @@
     "switcher": {
       "label": "Organisation",
       "create": "Create an organisation",
-      "full": "Your plan covers {limit, plural, one {# organisation} other {# organisations}}."
+      "full": "Your plans have no room for another organisation. See My subscription."
     },
     "create": {
       "title": "Set up your organisation",

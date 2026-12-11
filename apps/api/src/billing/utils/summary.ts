@@ -8,6 +8,7 @@ export const NO_PLAN = {
   periodEndsAt: null,
   trialEndsAt: null,
   cancelsAtPeriodEnd: false,
+  canCancel: false,
 };
 
 const iso = (date: Date | null): string | null => date?.toISOString() ?? null;
@@ -26,6 +27,7 @@ export function summaryOf(
     periodEndsAt: iso(current.currentPeriodEnd),
     trialEndsAt: current.status === 'trialing' ? iso(current.trialEndsAt) : null,
     cancelsAtPeriodEnd: current.cancelAtPeriodEnd,
+    canCancel: current.providerSubscriptionId !== null && !current.cancelAtPeriodEnd,
     seatsUsed: usage.seats,
     storageUsedBytes: usage.storageBytes,
     organizationsUsed: usage.organizations,

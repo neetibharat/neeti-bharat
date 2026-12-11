@@ -199,3 +199,27 @@ describe('BillingService shared usage', () => {
     });
   });
 });
+
+describe('BillingService.canCreateOrganization', () => {
+  it('follows what the person bought, and is always true where billing is off', async () => {
+    const plan = (limit: number | null, count: number) => ({
+      ...row(),
+      organizationCount: count,
+      plan: {
+        name: 'Growth',
+        seatLimit: 5,
+        organizationLimit: limit,
+        features: [],
+        storageLimitMb: null,
+      },
+    });
+    expect(await build({ enabled: false }).service.canCreateOrganization('a@x.in')).toBe(true);
+    expect(await build().service.canCreateOrganization('a@x.in')).toBe(false);
+    expect(await build({ bought: [plan(3, 3)] }).service.canCreateOrganization('a@x.in')).toBe(
+      false,
+    );
+    expect(await build({ bought: [plan(3, 2)] }).service.canCreateOrganization('a@x.in')).toBe(
+      true,
+    );
+  });
+});

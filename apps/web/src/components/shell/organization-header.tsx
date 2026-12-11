@@ -5,8 +5,7 @@ import { IconCheck, IconChevronDown, IconPlus } from '@tabler/icons-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from 'react-aria-components';
 import { useRouter } from '@/i18n/navigation';
-import { useBilling } from '@/components/providers/user-provider';
-import { organizationsFull } from '@/lib/plan';
+import { useCurrentUser } from '@/components/providers/user-provider';
 import { rememberOrganization } from '@/lib/active-organization';
 import { useGetCompanyLogoQuery } from '@/lib/api/company-logo-api';
 import { openApp } from '@/lib/open-app';
@@ -75,8 +74,8 @@ interface OrganizationMenuProps extends OrganizationHeaderProps {
 
 function OrganizationMenu({ organizations, activeId, onChoose }: OrganizationMenuProps) {
   const t = useTranslations('organization.switcher');
-  const billing = useBilling();
-  const full = organizationsFull(billing);
+  // Whether the person's own plans have room, not the plan of the organisation they happen to be in.
+  const full = useCurrentUser()?.canCreateOrganization === false;
 
   return (
     <Popover className="w-64 rounded-control border border-line bg-surface p-1 shadow-popover entering:animate-pop-in exiting:animate-fade-out">
@@ -97,11 +96,7 @@ function OrganizationMenu({ organizations, activeId, onChoose }: OrganizationMen
           <IconPlus className="size-4 text-fg-subtle" />
           <span className="flex min-w-0 flex-col">
             {t('create')}
-            {full && (
-              <span className="text-label text-fg-muted">
-                {t('full', { limit: billing?.plan?.organizationLimit ?? 0 })}
-              </span>
-            )}
+            {full && <span className="text-label text-fg-muted">{t('full')}</span>}
           </span>
         </MenuItem>
       </Menu>

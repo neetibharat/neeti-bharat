@@ -54,6 +54,11 @@ export class BillingService {
     return this.enabled && (await this.workingBoughtBy(email)).length > 0;
   }
 
+  /** Whether this person may start another organisation: always, where billing is off, since the install's own cap decides there. */
+  async canCreateOrganization(email: string): Promise<boolean> {
+    return !this.enabled || (await this.workingBoughtBy(email)).some(hasRoom);
+  }
+
   /** Refuses a new organisation to someone with nothing paid to put it on, or whose plans are all full. */
   async assertMayCreateOrganization(email: string): Promise<void> {
     if (!this.enabled) return;

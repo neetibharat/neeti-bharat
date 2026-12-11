@@ -148,7 +148,12 @@ describe('paid access', () => {
     world.org = org;
 
     const plan = await carol.get<BillingSummary>('/v1/billing', org);
-    expect(plan.body).toMatchObject({ enabled: true, state: 'active', plan: { key: 'growth' } });
+    expect(plan.body).toMatchObject({
+      enabled: true,
+      state: 'active',
+      canCancel: true,
+      plan: { key: 'growth' },
+    });
     expect((await carol.get('/v1/breaches', org)).status).toBe(200);
 
     expect((await send('subscription.halted', 'evt_2')).status).toBe(200);
@@ -208,6 +213,9 @@ describe('paid access', () => {
     const second = await erin.post('/v1/organizations', { name: 'Erin Two' });
     expect(second.status).toBe(409);
     expect(second.body).toMatchObject({ code: 'ORGANIZATION_LIMIT', params: { limit: 1 } });
+    expect(
+      (await erin.get<{ canCreateOrganization: boolean }>('/v1/me')).body.canCreateOrganization,
+    ).toBe(false);
     const plan = await erin.get<BillingSummary>('/v1/billing', org);
     expect(plan.body.plan).toMatchObject({ key: 'starter', features: [], storageLimitMb: 2048 });
 
@@ -234,7 +242,11 @@ describe('paid access', () => {
 
     expect((await frank.post('/v1/billing/cancel', undefined, org)).status).toBe(204);
     const after = await frank.get<BillingSummary>('/v1/billing', org);
-    expect(after.body).toMatchObject({ state: 'active', cancelsAtPeriodEnd: true });
+    expect(after.body).toMatchObject({
+      state: 'active',
+      cancelsAtPeriodEnd: true,
+      canCancel: false,
+    });
     expect((await frank.post('/v1/billing/cancel', undefined, org)).status).toBe(204);
 
     // The provider ends the subscription, but the period already paid for has days left.
@@ -301,6 +313,10 @@ describe('paid access', () => {
     expect(fourth.status).toBe(409);
     expect(fourth.body).toMatchObject({ code: 'ORGANIZATION_LIMIT', params: { limit: 3 } });
 
+    // The answer follows what Carol bought, whichever organisation she is in.
+    expect(
+      (await carol.get<{ canCreateOrganization: boolean }>('/v1/me')).body.canCreateOrganization,
+    ).toBe(false);
     const summary = await carol.get<BillingSummary>('/v1/billing', third.body.id);
     expect(summary.body).toMatchObject({ state: 'active', organizationsUsed: 3 });
   });
