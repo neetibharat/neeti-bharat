@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiBody, ApiCookieAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { BreachListResponse, BreachResponse, BreachStep } from '@neeti-bharat/shared';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
-import { Roles } from '../../core/org/roles.decorator';
+import { RequiresFeature, Roles } from '../../core/org/roles.decorator';
 import { actorOf } from '../../core/common/actor';
 import { ZodValidationPipe } from '../../core/common/zod-validation.pipe';
 import {
@@ -21,6 +21,7 @@ import {
 } from '../dto/breach.dto';
 import { BreachesService } from '../services/breaches.service';
 
+@RequiresFeature('breach_workflow')
 @ApiTags('Breaches')
 @ApiCookieAuth()
 @Controller('breaches')

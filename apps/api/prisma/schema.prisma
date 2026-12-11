@@ -30,6 +30,23 @@ enum JobRole {
   INTERNAL_AUDIT
 }
 
+// Where a subscription stands. Keep in step with SUBSCRIPTION_STATUSES in packages/shared (a test checks).
+enum SubscriptionStatus {
+  incomplete
+  trialing
+  active
+  past_due
+  halted
+  cancelled
+  ended
+}
+
+// Keep in step with BILLING_INTERVALS in packages/shared (a test checks).
+enum BillingInterval {
+  monthly
+  yearly
+}
+
 enum PersonStatus {
   active
   left
@@ -145,6 +162,9 @@ model Organization {
   companyLogo              CompanyLogo?
   aiSetting                AiSetting?
   apiKeys                  ApiKey[]
+  /// The subscription that pays for this organisation. Several organisations may share one, up to its plan's limit.
+  subscriptionId           String?
+  subscription             Subscription?             @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
   connections              Connection[]
@@ -1164,4 +1184,84 @@ model TrainingAttempt {
   @@unique([trainingId, email])
   @@index([trainingId, startedAt])
   @@map("training_attempts")
+}
+
+/// What can be bought, and on what terms. Rows are the configuration: change a price or a limit here and nothing in the code changes.
+model BillingPlan {
+  id                String          @id @default(uuid(7))
+  /// The name a plan goes by in links and in code, such as "growth".
+  key               String          @unique
+  name              String
+  /// The smallest unit of the currency, before tax.
+  amountMinor       Int
+  currency          String          @default("INR")
+  interval          BillingInterval @default(monthly)
+  /// Free days before the first charge. 0 turns the trial off for this plan.
+  trialDays         Int             @default(0)
+  /// Null means unlimited.
+  seatLimit         Int?
+  highlights        String[]
+  /// What the plan unlocks beyond the basics. Names come from PLAN_FEATURES in packages/shared; an unknown one is ignored.
+  features          String[]        @default([])
+  /// The key of the plan this one builds on, shown as "everything in …". Null for the first plan.
+  includesPlanKey   String?
+  /// How many organisations one subscription on this plan may pay for. Null means unlimited.
+  organizationLimit Int?
+  /// Megabytes of proof files an organisation may keep. Null means unlimited.
+  storageLimitMb    Int?
+  /// False for a plan that is given, never sold, such as the one our own organisations are on.
+  listed            Boolean         @default(true)
+  active            Boolean         @default(true)
+  sortOrder         Int             @default(0)
+  /// The provider's id for this price, and the price it was made for. A provider's plan cannot be edited, so when the price here no longer matches, a new one is made at the next checkout.
+  providerPlanId    String?
+  providerPlanFor   String?
+  createdAt         DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(3)
+  subscriptions     Subscription[]
+
+  @@map("billing_plans")
+}
+
+/// One paid plan, bought by one person for one organisation. The buyer pays before they have an account, so the organisation is filled in when they make it.
+model Subscription {
+  id                     String             @id @default(uuid(7))
+  /// Not scoped by the database layer: the buyer has no organisation yet, and the payment provider's webhook has no request.
+  organizations          Organization[]
+  /// The subscription this one took over from when an organisation bought again, so its charges can be listed together.
+  replacesId             String?
+  replaces               Subscription?      @relation("Replacement", fields: [replacesId], references: [id], onDelete: SetNull)
+  replacedBy             Subscription[]     @relation("Replacement")
+  planId                 String
+  plan                   BillingPlan        @relation(fields: [planId], references: [id])
+  /// In lower case. The person who may sign in on the strength of this subscription.
+  buyerEmail             String
+  buyerName              String
+  company                String?
+  gstin                  String?
+  status                 SubscriptionStatus @default(incomplete)
+  provider               String?
+  providerSubscriptionId String?            @unique
+  trialEndsAt            DateTime?          @db.Timestamptz(3)
+  /// The end of what has been paid for. Null for a subscription that never lapses.
+  currentPeriodEnd       DateTime?          @db.Timestamptz(3)
+  cancelAtPeriodEnd      Boolean            @default(false)
+  /// When the newest provider event applied to this row was sent, so an older one arriving late changes nothing.
+  lastEventAt            DateTime?          @db.Timestamptz(3)
+  createdAt              DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@index([buyerEmail])
+  @@map("subscriptions")
+}
+
+/// Every event the payment provider has sent, once. Its id is what makes a repeated delivery change nothing.
+model BillingEvent {
+  id                     String   @id @default(uuid(7))
+  providerEventId        String   @unique
+  type                   String
+  providerSubscriptionId String?
+  receivedAt             DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("billing_events")
 }

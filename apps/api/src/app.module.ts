@@ -4,6 +4,7 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { TransactionInterceptor } from './core/prisma/transaction.interceptor';
 import { ActivityModule } from './activity/activity.module';
 import { AuthModule } from './auth/auth.module';
+import { BillingModule } from './billing/billing.module';
 import { BreachesModule } from './breaches/breaches.module';
 import { AllExceptionsFilter } from './core/common/all-exceptions.filter';
 import { withOrgStore } from './core/org/org-context';
@@ -43,6 +44,7 @@ import { StorageModule } from './core/storage/storage.module';
     AuthModule,
     OrganizationsModule,
     OrganizationSetupModule,
+    BillingModule,
     BreachesModule,
     ReadinessModule,
     SearchModule,

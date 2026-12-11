@@ -20,4 +20,6 @@ export interface MeResponse {
   email: string;
   /** Every organisation they can open, each with their role there. Empty until they join or make one. */
   organizations: OrganizationSummary[];
+  /** False when billing is on and nothing this person bought has room for another organisation. */
+  canCreateOrganization: boolean;
 }

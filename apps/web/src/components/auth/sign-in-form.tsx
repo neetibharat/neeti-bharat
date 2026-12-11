@@ -7,6 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/base/alert/alert';
 import { Button } from '@/components/base/button/button';
 import { Input } from '@/components/base/input/input';
+import { Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 import { useErrorMessage } from '@/lib/hooks/use-error-message';
 import { AuthHeading } from './auth-heading';
@@ -42,10 +43,12 @@ export interface SignInFormProps {
   providers: AuthProvidersResponse;
   /** Set when a Google or Microsoft sign-in came back refused. */
   initialError?: ErrorCode;
+  /** True when this install charges for access, so people who are not customers yet can be pointed to the plans. */
+  billingEnabled?: boolean;
 }
 
 /** The emailed link, or a password when the person has set one. Both lead to the same session. */
-export function SignInForm({ providers, initialError }: SignInFormProps) {
+export function SignInForm({ providers, initialError, billingEnabled }: SignInFormProps) {
   const t = useTranslations('auth.signIn');
   const [usePassword, setUsePassword] = useState(false);
   const open = providers.openSignup ? 'Open' : '';
@@ -64,6 +67,14 @@ export function SignInForm({ providers, initialError }: SignInFormProps) {
           initialError={initialError}
           onUsePassword={() => setUsePassword(true)}
         />
+      )}
+      {billingEnabled && (
+        <p className="mt-4 text-center text-label text-fg-muted">
+          {t('notACustomer')}{' '}
+          <Link href="/subscribe" className="font-medium text-brand hover:underline">
+            {t('seePlans')}
+          </Link>
+        </p>
       )}
     </>
   );

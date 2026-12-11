@@ -1,9 +1,11 @@
+import type { BillingService } from '../../billing/services/billing.service';
 import type { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
 import type { ActivityService } from '../../activity/services/activity.service';
 import type { UserService } from '../../users/services/user.service';
 import type { MailService } from '../../core/mail/mail.service';
 import type { InvitationRepository } from '../repositories/invitation.repository';
+import { InvitationMailer } from './invitation-mailer';
 import { InvitationService } from './invitation.service';
 
 const actor = { id: 'admin-1', label: 'Asha' };
@@ -42,8 +44,21 @@ function build({
   const mail = { send: vi.fn().mockResolvedValue(undefined) } as unknown as MailService;
   const config = { get: () => 'http://localhost:3200' } as unknown as ConfigService<never, true>;
   const activity = { record: vi.fn().mockResolvedValue(undefined) } as unknown as ActivityService;
+  const billing = {
+    enabled: false,
+    assertSeatFree: vi.fn().mockResolvedValue(undefined),
+    assertMayCreateOrganization: vi.fn().mockResolvedValue(undefined),
+    claimFor: vi.fn().mockResolvedValue(undefined),
+    assertWorking: vi.fn().mockResolvedValue(undefined),
+  } as unknown as BillingService;
   return {
-    service: new InvitationService(invitations, users, mail, config, activity),
+    service: new InvitationService(
+      invitations,
+      users,
+      new InvitationMailer(mail, config, invitations),
+      activity,
+      billing,
+    ),
     invitations,
     mail,
     activity,

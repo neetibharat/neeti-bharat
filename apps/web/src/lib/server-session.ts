@@ -1,4 +1,9 @@
-import type { AuthProvidersResponse, MeResponse } from '@neeti-bharat/shared';
+import {
+  ORGANIZATION_HEADER,
+  type AuthProvidersResponse,
+  type BillingSummary,
+  type MeResponse,
+} from '@neeti-bharat/shared';
 import { cookies, headers } from 'next/headers';
 import { cache } from 'react';
 import { redirect } from '@/i18n/navigation';
@@ -39,6 +44,27 @@ export async function getAuthProviders(): Promise<AuthProvidersResponse> {
   } catch {
     return none;
   }
+}
+
+/** Whether this install charges for access. False when billing is off or the API cannot be reached. */
+export async function isBillingEnabled(): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_URL}/v1/billing/plans`, { cache: 'no-store' });
+    return response.ok && ((await response.json()) as { enabled: boolean }).enabled;
+  } catch {
+    return false;
+  }
+}
+
+/** The plan of the organisation the signed-in person works in, or null when it cannot be read. Server components only. */
+export async function getBilling(organizationId: string): Promise<BillingSummary | null> {
+  const cookie = (await headers()).get('cookie');
+  if (!cookie) return null;
+  const response = await fetch(`${API_URL}/v1/billing`, {
+    headers: { cookie, [ORGANIZATION_HEADER]: organizationId },
+    cache: 'no-store',
+  });
+  return response.ok ? ((await response.json()) as BillingSummary) : null;
 }
 
 /** For pages only an admin may open: anyone else is sent to the dashboard. Call it before rendering anything. */

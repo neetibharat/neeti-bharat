@@ -1,3 +1,4 @@
+import type { BillingService } from '../../billing/services/billing.service';
 import type { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -26,7 +27,14 @@ function build(open: { organizationId: string; role: string }[], meta: Meta = {}
             ? meta.noApiKey
             : undefined,
   } as unknown as Reflector;
-  const guard = new OrganizationGuard(reflector, memberships);
+  const billing = {
+    enabled: false,
+    assertSeatFree: vi.fn().mockResolvedValue(undefined),
+    assertMayCreateOrganization: vi.fn().mockResolvedValue(undefined),
+    claimFor: vi.fn().mockResolvedValue(undefined),
+    assertWorking: vi.fn().mockResolvedValue(undefined),
+  } as unknown as BillingService;
+  const guard = new OrganizationGuard(reflector, memberships, billing);
   const context = (request: object) =>
     ({
       getType: () => 'http',

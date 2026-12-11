@@ -4,7 +4,7 @@ import type { ApiKeyListResponse, CreatedApiKeyResponse } from '@neeti-bharat/sh
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import { actorOf } from '../../core/common/actor';
 import { ZodValidationPipe } from '../../core/common/zod-validation.pipe';
-import { NoApiKey, Roles } from '../../core/org/roles.decorator';
+import { NoApiKey, RequiresFeature, Roles } from '../../core/org/roles.decorator';
 import {
   CreateApiKeyDto,
   createApiKeySchema,
@@ -16,6 +16,7 @@ import { ApiKeysService } from '../services/api-keys.service';
 
 // Admin only, and only a person: a request signed in with a key is refused, so a leaked key cannot make more keys.
 @NoApiKey()
+@RequiresFeature('api_keys')
 @ApiTags('API keys')
 @ApiCookieAuth()
 @Controller('api-keys')

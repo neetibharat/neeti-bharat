@@ -1,10 +1,13 @@
 import { setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { LockedScreen } from '@/components/billing/locked-screen';
+import { PastDueBanner } from '@/components/billing/past-due-banner';
 import { UserProvider } from '@/components/providers/user-provider';
 import { AppShell } from '@/components/shell/app-shell';
 import { redirect } from '@/i18n/navigation';
 import { requireLocale } from '@/i18n/require-locale';
-import { getCurrentUser, getMe } from '@/lib/server-session';
+import type { SessionUser } from '@/lib/session-user';
+import { getBilling, getCurrentUser, getMe } from '@/lib/server-session';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -24,9 +27,23 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
     return redirect({ href: '/onboarding', locale });
   }
 
+  return <AppFrame user={user}>{children}</AppFrame>;
+}
+
+/** The shell around a page, or the locked screen in its place when the organisation has no paid plan. */
+async function AppFrame({ user, children }: { user: SessionUser; children: ReactNode }) {
+  const billing = await getBilling(user.organization.id);
+  const isAdmin = user.role === 'admin';
+  if (billing?.enabled && billing.state === 'locked') {
+    return <LockedScreen isAdmin={isAdmin} email={user.email} name={user.name} />;
+  }
+
   return (
-    <UserProvider user={user}>
-      <AppShell user={user}>{children}</AppShell>
+    <UserProvider user={user} billing={billing}>
+      <AppShell user={user}>
+        {billing?.state === 'past_due' && <PastDueBanner isAdmin={isAdmin} />}
+        {children}
+      </AppShell>
     </UserProvider>
   );
 }

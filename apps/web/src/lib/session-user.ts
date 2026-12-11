@@ -10,6 +10,8 @@ export interface SessionUser {
   organization: OrganizationSummary;
   /** Every organisation they can switch to. */
   organizations: OrganizationSummary[];
+  /** False when their plans have no room for another organisation. */
+  canCreateOrganization: boolean;
 }
 
 export function toSessionUser(me: MeResponse, organization: OrganizationSummary): SessionUser {
@@ -20,5 +22,6 @@ export function toSessionUser(me: MeResponse, organization: OrganizationSummary)
     role: organization.role,
     organization,
     organizations: me.organizations,
+    canCreateOrganization: me.canCreateOrganization,
   };
 }

@@ -30,6 +30,8 @@ function useTestEnvironment(databaseUrl: string, extra: Record<string, string>):
     API_PORT: '3299',
     // Whoever claims the install. Set outright, because an empty value would let the developer's own .env decide.
     INITIAL_ADMIN_EMAIL: 'alice@alpha.test',
+    // Closed sign-up, whatever the developer's own .env says, so a test starts from who may really sign in.
+    OPEN_SIGNUP: 'false',
     // No analytics service, so a test never reports a sign-up anywhere.
     GEOLYTICS_INGEST_URL: '',
     GEOLYTICS_INGEST_TOKEN: '',
@@ -49,6 +51,10 @@ function useTestEnvironment(databaseUrl: string, extra: Record<string, string>):
     AZURE_STORAGE_KEY: '',
     AZURE_STORAGE_CONTAINER: '',
     AZURE_STORAGE_ENDPOINT: '',
+    // No payment provider, so nobody has to pay to sign in, unless a test turns billing on.
+    RAZORPAY_KEY_ID: '',
+    RAZORPAY_KEY_SECRET: '',
+    RAZORPAY_WEBHOOK_SECRET: '',
     // No AI service, unless a test names one.
     AI_PROVIDER: '',
     AI_MODEL: '',
@@ -115,6 +121,8 @@ export class Client {
 }
 
 export interface TestApp {
+  /** The address the API listens on, for a call that needs headers of its own, such as a signed webhook. */
+  baseUrl: string;
   /** Signs a person in the way they would: asks for the email link and follows it. */
   signIn: (email: string) => Promise<Client>;
   /** Someone who has not signed in. */
@@ -247,6 +255,7 @@ export async function startTestApp(
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
 
   return {
+    baseUrl: base,
     signIn: (email) => signInAs(base, inbox, email),
     anonymous: new Client(base, ''),
     withKey: (key) => new Client(base, '', key),

@@ -1,4 +1,5 @@
 import { setRequestLocale } from 'next-intl/server';
+import { PlanGate } from '@/components/billing/plan-gate';
 import { ApiKeysPage } from '@/components/api-keys/api-keys-page';
 import { requireLocale } from '@/i18n/require-locale';
 import { requireAdmin } from '@/lib/server-session';
@@ -8,5 +9,9 @@ export default async function ApiKeysRoute({ params }: { params: Promise<{ local
   setRequestLocale(locale);
   await requireAdmin(locale);
 
-  return <ApiKeysPage />;
+  return (
+    <PlanGate feature="api_keys">
+      <ApiKeysPage />
+    </PlanGate>
+  );
 }

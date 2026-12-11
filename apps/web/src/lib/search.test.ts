@@ -84,3 +84,23 @@ describe('isSearchShortcut', () => {
     expect(isSearchShortcut({ key: 'k', ctrlKey: false, metaKey: false })).toBe(false);
   });
 });
+
+describe('plan features', () => {
+  const without = (missing: string) => (feature: string) => feature !== missing;
+
+  it('leaves out the pages a plan does not unlock', () => {
+    const ids = searchablePages(true, false, without('breach_workflow')).map((page) => page.id);
+    expect(ids).not.toContain('breaches');
+    expect(ids).toContain('apiKeys');
+    expect(searchablePages(true, false, without('api_keys')).map((page) => page.id)).not.toContain(
+      'apiKeys',
+    );
+  });
+
+  it('leaves out the breach quick action when the plan has no breach workflow', () => {
+    expect(quickActionsFor(true, true, without('breach_workflow')).map((a) => a.id)).not.toContain(
+      'breach',
+    );
+    expect(quickActionsFor(true, true).map((a) => a.id)).toContain('breach');
+  });
+});
