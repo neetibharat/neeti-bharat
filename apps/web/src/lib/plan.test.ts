@@ -1,6 +1,6 @@
 import type { BillingSummary, PlanFeature } from '@neeti-bharat/shared';
 import { describe, expect, it } from 'vitest';
-import { bytesToMb, hasFeature, organizationsFull, seatsFull, storageLimitLabel } from './plan';
+import { bytesToMb, hasFeature, seatsFull, storageLimitLabel } from './plan';
 
 function summary(
   over: Partial<BillingSummary> = {},
@@ -54,19 +54,5 @@ describe('storage helpers', () => {
 
   it('turns bytes into megabytes', () => {
     expect(bytesToMb(5 * 1024 * 1024)).toBe(5);
-  });
-});
-
-describe('organizationsFull', () => {
-  it('is false where billing is off, unknown or the plan has no limit', () => {
-    expect(organizationsFull(null)).toBe(false);
-    expect(organizationsFull(summary({ enabled: false, organizationsUsed: 9 }))).toBe(false);
-    expect(organizationsFull(summary({ organizationsUsed: 9 }, [], 5, null))).toBe(false);
-  });
-
-  it('is true once the organisations on the subscription reach the limit', () => {
-    expect(organizationsFull(summary({ organizationsUsed: 0 }, [], 5, 3))).toBe(false);
-    expect(organizationsFull(summary({ organizationsUsed: 2 }, [], 5, 3))).toBe(false);
-    expect(organizationsFull(summary({ organizationsUsed: 3 }, [], 5, 3))).toBe(true);
   });
 });

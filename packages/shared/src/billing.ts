@@ -86,6 +86,8 @@ export interface BillingSummary {
   periodEndsAt: string | null;
   trialEndsAt: string | null;
   cancelsAtPeriodEnd: boolean;
+  /** Whether there is a charge to stop. False for a plan that is given, such as the internal one, or one already cancelled. */
+  canCancel: boolean;
   seatsUsed: number;
   storageUsedBytes: number;
   /** Organisations covered by the same subscription as this one, this included. */

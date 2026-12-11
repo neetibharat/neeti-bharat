@@ -106,7 +106,11 @@ function PlanCard({ billing, plan }: { billing: BillingSummary; plan: BillingPla
   return (
     <Card
       title={plan.name}
-      description={`${formatPlanPrice(plan, locale)} · ${t(`interval.${plan.interval}`)}`}
+      description={
+        plan.amountMinor > 0
+          ? `${formatPlanPrice(plan, locale)} · ${t(`interval.${plan.interval}`)}`
+          : undefined
+      }
       actions={<Badge color={badge.color}>{badgeText}</Badge>}
     >
       <PlanUsage billing={billing} plan={plan} />
@@ -174,9 +178,7 @@ function AdminActions({ billing }: { billing: BillingSummary }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       {billing.state === 'past_due' && <PaymentLinkButton />}
-      {billing.plan && !billing.cancelsAtPeriodEnd && (
-        <CancelSubscription periodEndsAt={billing.periodEndsAt} />
-      )}
+      {billing.canCancel && <CancelSubscription periodEndsAt={billing.periodEndsAt} />}
     </div>
   );
 }

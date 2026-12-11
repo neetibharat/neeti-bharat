@@ -6,13 +6,6 @@ export function hasFeature(billing: BillingSummary | null, feature: PlanFeature)
   return billing.plan?.features.includes(feature) ?? false;
 }
 
-/** Whether the subscription already pays for as many organisations as its plan allows. */
-export function organizationsFull(billing: BillingSummary | null): boolean {
-  if (!billing?.enabled) return false;
-  const limit = billing.plan?.organizationLimit;
-  return limit !== null && limit !== undefined && billing.organizationsUsed >= limit;
-}
-
 /** Whether every member place of the plan is taken, counting open invitations. */
 export function seatsFull(billing: BillingSummary | null): boolean {
   if (!billing?.enabled) return false;
