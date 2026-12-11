@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCan } from '@/components/providers/user-provider';
+import { useCan, useHasFeature } from '@/components/providers/user-provider';
 import { Alert } from '@/components/base/alert/alert';
 import { PageHeader } from '@/components/base/page-header/page-header';
 import { Loading } from '@/components/base/loading/loading';
@@ -86,20 +86,31 @@ function TopRow() {
   );
 }
 
+/** Open breaches for the attention list. A plan without the breach workflow never asks for them. */
+function useBreachItems() {
+  const allowed = useHasFeature('breach_workflow');
+  const query = useGetBreachesQuery(DASHBOARD_BREACHES, { skip: !allowed });
+  return {
+    error: query.error,
+    ready: !allowed || Boolean(query.data),
+    items: query.data?.items ?? [],
+  };
+}
+
 /** What needs attention, once everything it is worked out from has loaded. The queries are shared with the rest of the page. */
 function useAttentionItems() {
   const policies = useGetPoliciesQuery();
   const proof = useGetProofOverviewQuery({ tab: 'overdue', limit: 5 });
-  const breaches = useGetBreachesQuery(DASHBOARD_BREACHES);
+  const breaches = useBreachItems();
   const requests = useGetRequestAttentionQuery();
   const error = policies.error ?? proof.error ?? breaches.error ?? requests.error;
-  if (!policies.data || !proof.data || !breaches.data || !requests.data) return { error };
+  if (!policies.data || !proof.data || !requests.data || !breaches.ready) return { error };
 
   const items = dashboardAttention(
     policies.data.policies,
     proof.data.items,
     new Date(),
-    breaches.data.items,
+    breaches.items,
     requests.data.items,
   );
   return { error, items };

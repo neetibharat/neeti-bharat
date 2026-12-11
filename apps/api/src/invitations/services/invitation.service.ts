@@ -1,21 +1,18 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { BillingService } from '../../billing/services/billing.service';
 import { ActivityService } from '../../activity/services/activity.service';
 import type { Actor } from '../../core/common/actor';
 import { AppException } from '../../core/common/app.exception';
-import type { Env } from '../../core/config/env.validation';
-import { MailService } from '../../core/mail/mail.service';
-import { renderMail } from '../../core/mail/templates';
 import type { AppRole, Invitation } from '../../generated/prisma/client';
 import { UserService } from '../../users/services/user.service';
 import { InvitationRepository } from '../repositories/invitation.repository';
+import { INVITATION_DAYS, InvitationMailer } from './invitation-mailer';
 
 export interface InviteInput {
   email: string;
   role: AppRole;
 }
 
-const INVITATION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const newExpiry = (): Date => new Date(Date.now() + INVITATION_DAYS * DAY_MS);
@@ -25,9 +22,9 @@ export class InvitationService {
   constructor(
     private readonly invitations: InvitationRepository,
     private readonly users: UserService,
-    private readonly mail: MailService,
-    private readonly config: ConfigService<Env, true>,
+    private readonly mailer: InvitationMailer,
     private readonly activity: ActivityService,
+    private readonly billing: BillingService,
   ) {}
 
   /** The latest open invitation for this email, if any. */
@@ -61,6 +58,7 @@ export class InvitationService {
 
   async create(input: InviteInput, actor: Actor): Promise<Invitation> {
     await this.assertCanInvite(input.email);
+    await this.billing.assertSeatFree();
     const invitation = await this.invitations.create({
       ...input,
       invitedById: actor.id,
@@ -72,7 +70,7 @@ export class InvitationService {
       subject: { type: 'invitation', id: invitation.id },
       details: { email: invitation.email, role: invitation.role },
     });
-    await this.sendInvitationEmail(invitation, actor.label);
+    await this.mailer.send(invitation, actor.label);
     return invitation;
   }
 
@@ -89,7 +87,7 @@ export class InvitationService {
       subject: { type: 'invitation', id: renewed.id },
       details: { email: renewed.email, role: renewed.role },
     });
-    await this.sendInvitationEmail(renewed, actor.label);
+    await this.mailer.send(renewed, actor.label);
     return renewed;
   }
 
@@ -109,18 +107,5 @@ export class InvitationService {
       (await this.users.existsByEmail(email)) ||
       (await this.invitations.findOpenByEmail(email, new Date()));
     if (taken) throw new AppException('CONFLICT', HttpStatus.CONFLICT);
-  }
-
-  private async sendInvitationEmail(invitation: Invitation, inviter: string): Promise<void> {
-    await this.mail.send({
-      to: invitation.email,
-      ...renderMail('en', 'invitation', {
-        url: this.config.get('WEB_ORIGIN', { infer: true }),
-        days: INVITATION_DAYS,
-        organization: await this.invitations.organizationName(),
-        inviter,
-        role: invitation.role,
-      }),
-    });
   }
 }

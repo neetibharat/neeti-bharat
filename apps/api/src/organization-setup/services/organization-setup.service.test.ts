@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HttpStatus } from '@nestjs/common';
 import { AppException } from '../../core/common/app.exception';
-import type { OrganizationsService } from '../../organizations/services/organizations.service';
+import type { OrganizationAdmissionService } from './organization-admission.service';
 import type { ActivityService } from '../../activity/services/activity.service';
 import { organizationIdOrNull } from '../../core/org/org-context';
 import type { FrameworkSeedService } from '../../frameworks/services/framework-seed.service';
@@ -29,7 +29,8 @@ function build(refused = false) {
     assertMayCreate: vi.fn(async () => {
       if (refused) throw new AppException('ORGANIZATION_LIMIT', HttpStatus.CONFLICT, { limit: 2 });
     }),
-  } as unknown as OrganizationsService;
+    claimSubscription: vi.fn().mockResolvedValue(undefined),
+  } as unknown as OrganizationAdmissionService;
   const service = new OrganizationSetupService(organizations, limits, seed, people, activity);
   return { service, organizations, seed, people, activity, seenIn };
 }

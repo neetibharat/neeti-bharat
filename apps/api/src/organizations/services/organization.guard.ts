@@ -1,9 +1,16 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ORGANIZATION_HEADER } from '@neeti-bharat/shared';
+import { ORGANIZATION_HEADER, type PlanFeature } from '@neeti-bharat/shared';
 import { AppException } from '../../core/common/app.exception';
 import { setOrganization } from '../../core/org/org-context';
-import { NO_API_KEY_KEY, NO_ORGANIZATION_KEY, ROLES_KEY } from '../../core/org/roles.decorator';
+import {
+  ALLOW_LOCKED_KEY,
+  NO_API_KEY_KEY,
+  NO_ORGANIZATION_KEY,
+  REQUIRES_FEATURE_KEY,
+  ROLES_KEY,
+} from '../../core/org/roles.decorator';
+import { BillingService } from '../../billing/services/billing.service';
 import { MembershipRepository, type OpenMembership } from '../repositories/membership.repository';
 
 interface RequestLike {
@@ -55,6 +62,7 @@ export class OrganizationGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly memberships: MembershipRepository,
+    private readonly billing: BillingService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -71,8 +79,28 @@ export class OrganizationGuard implements CanActivate {
       this.reflector.getAllAndOverride<readonly string[] | undefined>(ROLES_KEY, targets),
       place.role,
     );
+    await this.assertPlanAllows(context, request, place.organizationId);
     setOrganization(place.organizationId, place.role);
     return true;
+  }
+
+  /** Refuses an organisation whose subscription has lapsed, or whose plan lacks what the route, or an API key, needs. */
+  private async assertPlanAllows(
+    context: ExecutionContext,
+    request: RequestLike,
+    organizationId: string,
+  ): Promise<void> {
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(ALLOW_LOCKED_KEY, targets)) return;
+    const routeNeeds = this.reflector.getAllAndOverride<PlanFeature | undefined>(
+      REQUIRES_FEATURE_KEY,
+      targets,
+    );
+    const needs = [routeNeeds, request.keyAccess ? 'api_keys' : undefined];
+    await this.billing.assertWorking(
+      organizationId,
+      needs.filter((feature): feature is PlanFeature => feature !== undefined),
+    );
   }
 
   /** True for a route that is not about one organisation. Routes like that, and routes for people only, refuse keys. */

@@ -1,10 +1,11 @@
 'use client';
 
-import { IconKeyboard, IconLogout } from '@tabler/icons-react';
+import { IconCreditCard, IconKeyboard, IconLogout } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { Avatar } from '@/components/base/avatar/avatar';
 import { NotificationBell } from '@/components/notifications/notification-bell';
+import { useBilling } from '@/components/providers/user-provider';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 import type { SessionUser } from '@/lib/session-user';
@@ -37,18 +38,36 @@ export function UserMenu({ user }: { user: SessionUser }) {
           placement="bottom end"
           className="w-64 rounded-control border border-line bg-surface p-1 shadow-popover entering:animate-pop-in exiting:animate-fade-out"
         >
-          <AccountCard user={user} onSignOut={signOut} />
+          <AccountCard
+            user={user}
+            onSignOut={signOut}
+            onSubscription={() => router.push('/subscription')}
+          />
         </Popover>
       </MenuTrigger>
     </div>
   );
 }
 
-function AccountCard({ user, onSignOut }: { user: SessionUser; onSignOut: () => void }) {
+interface AccountCardProps {
+  user: SessionUser;
+  onSignOut: () => void;
+  onSubscription: () => void;
+}
+
+function AccountCard({ user, onSignOut, onSubscription }: AccountCardProps) {
   const t = useTranslations('roles');
   const tAuth = useTranslations('auth');
   const tNav = useTranslations('nav');
   const displayName = user.name || user.email;
+  // Only an install that charges has a subscription to look at.
+  const showSubscription = useBilling()?.enabled === true;
+
+  function act(key: string | number) {
+    if (key === 'shortcuts') window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
+    else if (key === 'subscription') onSubscription();
+    else onSignOut();
+  }
 
   return (
     <>
@@ -58,16 +77,17 @@ function AccountCard({ user, onSignOut }: { user: SessionUser; onSignOut: () => 
         <p className="truncate text-caption text-fg-subtle">{t(user.role)}</p>
       </div>
       <ThemePicker />
-      <Menu
-        onAction={(key) =>
-          key === 'shortcuts' ? window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)) : onSignOut()
-        }
-        className="pt-1 outline-none"
-      >
+      <Menu onAction={act} className="pt-1 outline-none">
         <MenuItem id="shortcuts" textValue={tNav('shortcuts')} className={itemClass}>
           <IconKeyboard className="size-4 text-fg-subtle" />
           {tNav('shortcuts')}
         </MenuItem>
+        {showSubscription && (
+          <MenuItem id="subscription" textValue={tNav('subscription')} className={itemClass}>
+            <IconCreditCard className="size-4 text-fg-subtle" />
+            {tNav('subscription')}
+          </MenuItem>
+        )}
         <MenuItem id="signOut" textValue={tAuth('signOut')} className={itemClass}>
           <IconLogout className="size-4 text-fg-subtle" />
           {tAuth('signOut')}

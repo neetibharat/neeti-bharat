@@ -6,15 +6,15 @@ Everything is set with environment variables in one `.env` file at the repo root
 
 ## 1. Required settings
 
-| Variable              | What it is                                                                                          |
-| --------------------- | --------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`        | PostgreSQL connection string                                                                        |
-| `WEB_ORIGIN`          | The address people open in the browser, for example `https://neeti.yourcompany.in`                  |
-| `API_PORT`            | The port the API listens on (default `3201`)                                                        |
-| `API_URL`             | Where the web server reaches the API (default `http://localhost:3201`)                              |
-| `OPEN_SIGNUP`         | `true` lets anyone sign up and make their own organisation. Off by default                          |
-| `INITIAL_ADMIN_EMAIL` | The only email that may claim a new install and make its first organisation. Required in production |
-| `BETTER_AUTH_SECRET`  | A random string of at least 32 characters. Make one with `openssl rand -base64 32`                  |
+| Variable              | What it is                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`        | PostgreSQL connection string                                                                           |
+| `WEB_ORIGIN`          | The address people open in the browser, for example `https://neeti.yourcompany.in`                     |
+| `API_PORT`            | The port the API listens on (default `3201`)                                                           |
+| `API_URL`             | Where the web server reaches the API (default `http://localhost:3201`)                                 |
+| `OPEN_SIGNUP`         | `true` lets anyone sign up and make their own organisation. Off by default. Ignored when billing is on |
+| `INITIAL_ADMIN_EMAIL` | The only email that may claim a new install and make its first organisation. Required in production    |
+| `BETTER_AUTH_SECRET`  | A random string of at least 32 characters. Make one with `openssl rand -base64 32`                     |
 
 Keep `BETTER_AUTH_SECRET` private and never change it later, or everyone is signed out.
 

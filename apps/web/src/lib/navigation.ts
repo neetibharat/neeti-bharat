@@ -5,6 +5,7 @@ import {
   IconSchool,
   IconBell,
   IconBuilding,
+  IconCreditCard,
   IconCalendarDue,
   IconChecklist,
   IconDatabase,
@@ -15,7 +16,6 @@ import {
   IconInbox,
   IconKey,
   IconLayoutDashboard,
-  IconLock,
   IconCloudCheck,
   IconPlugConnected,
   IconScale,
@@ -27,6 +27,7 @@ import {
   IconWorldSearch,
   type Icon,
 } from '@tabler/icons-react';
+import type { PlanFeature } from '@neeti-bharat/shared';
 
 /**
  * The whole product map, in one place. The slim sidebar is drawn from it: a rail with one icon
@@ -62,6 +63,7 @@ export type NavItemId =
   | 'people'
   | 'notifications'
   | 'apiKeys'
+  | 'billing'
   | 'secrets'
   | 'activityLog'
   | 'aiHelp';
@@ -163,6 +165,7 @@ export const NAV_AREAS: NavArea[] = [
             status: 'live',
           },
           { id: 'people', href: '/settings/people', icon: IconUsers, status: 'live' },
+          { id: 'billing', href: '/subscription', icon: IconCreditCard, status: 'live' },
         ],
       },
       {
@@ -176,7 +179,6 @@ export const NAV_AREAS: NavArea[] = [
         items: [
           { id: 'apiKeys', href: '/settings/api-keys', icon: IconKey, status: 'live' },
           { id: 'aiHelp', href: '/settings/ai', icon: IconSparkles, status: 'live' },
-          { id: 'secrets', href: '/settings/secrets', icon: IconLock, status: 'soon' },
         ],
       },
       {
@@ -189,21 +191,38 @@ export const NAV_AREAS: NavArea[] = [
   },
 ];
 
+/** The pages a plan has to unlock. */
+const PAGE_FEATURE: Partial<Record<NavItemId, PlanFeature>> = {
+  breaches: 'breach_workflow',
+  apiKeys: 'api_keys',
+};
+
 /** What this install has, so a page that needs something it lacks is left out. */
 export interface NavFeatures {
   isAdmin: boolean;
   /** The install has an AI service set up. */
   aiOn: boolean;
+  /** Whether the organisation's plan unlocks a feature. Left out, everything is open. */
+  hasFeature?: (feature: PlanFeature) => boolean;
+}
+
+function isShown(id: NavItemId, aiOn: boolean, hasFeature?: NavFeatures['hasFeature']): boolean {
+  if (id === 'aiHelp' && !aiOn) return false;
+  const needed = PAGE_FEATURE[id];
+  return !needed || !hasFeature || hasFeature(needed);
 }
 
 /** The areas this person sees: admin areas only for admins, and no AI help page where there is no AI service. */
-export function visibleAreas({ isAdmin, aiOn }: NavFeatures): NavArea[] {
+export function visibleAreas({ isAdmin, aiOn, hasFeature }: NavFeatures): NavArea[] {
   return NAV_AREAS.filter((area) => !area.adminOnly || isAdmin).map((area) => ({
     ...area,
-    sections: area.sections.map((section) => ({
-      ...section,
-      items: section.items.filter((item) => item.id !== 'aiHelp' || aiOn),
-    })),
+    // A section whose pages are all left out goes too, so no heading is left with nothing under it.
+    sections: area.sections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((item) => isShown(item.id, aiOn, hasFeature)),
+      }))
+      .filter((section) => section.items.length > 0),
   }));
 }
 

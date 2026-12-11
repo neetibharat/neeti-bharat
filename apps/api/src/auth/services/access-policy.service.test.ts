@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
+import type { BillingService } from '../../billing/services/billing.service';
 import type { Env } from '../../core/config/env.validation';
 import type { InvitationService } from '../../invitations/services/invitation.service';
 import type { UserService } from '../../users/services/user.service';
@@ -12,9 +13,11 @@ interface Setup {
   invited?: boolean;
   owner?: string;
   openSignup?: boolean;
+  paid?: boolean;
+  charging?: boolean;
 }
 
-function build({ userCount, existing, invited, owner, openSignup }: Setup) {
+function build({ userCount, existing, invited, owner, openSignup, paid, charging }: Setup) {
   const users = {
     countAll: vi.fn().mockResolvedValue(userCount),
     findAnywhere: vi.fn().mockResolvedValue(existing ? { id: 'u', email: 'x' } : null),
@@ -28,13 +31,30 @@ function build({ userCount, existing, invited, owner, openSignup }: Setup) {
   const members = {
     join: vi.fn().mockResolvedValue(undefined),
   } as unknown as InvitedMembersService;
+  const billing = {
+    enabled: charging ?? false,
+    hasPaid: vi.fn().mockResolvedValue(paid ?? false),
+  } as unknown as BillingService;
   const config = {
     get: (key: string) => (key === 'OPEN_SIGNUP' ? (openSignup ?? false) : owner),
   } as unknown as ConfigService<Env, true>;
-  return { service: new AccessPolicyService(users, invitations, members, config), members };
+  return {
+    service: new AccessPolicyService(users, invitations, members, billing, config),
+    members,
+  };
 }
 
 describe('AccessPolicyService.decide', () => {
+  it('ignores open sign-up once billing is on, so nobody gets in without paying', async () => {
+    const { service } = build({ userCount: 3, openSignup: true, charging: true });
+    expect(await service.decide('stranger@company.in')).toEqual({ allowed: false });
+  });
+
+  it('lets someone who has paid for a plan sign in, though nobody has invited them', async () => {
+    const { service } = build({ userCount: 3, paid: true });
+    expect(await service.decide('buyer@company.in')).toEqual({ allowed: true });
+  });
+
   it('lets only the configured address claim a new install', async () => {
     const { service } = build({ userCount: 0, owner: 'Owner@company.in' });
     expect(await service.decide('owner@company.in')).toEqual({ allowed: true });

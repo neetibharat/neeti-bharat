@@ -5,7 +5,7 @@ import { SignInForm } from '@/components/auth/sign-in-form';
 import { redirect } from '@/i18n/navigation';
 import { requireLocale } from '@/i18n/require-locale';
 import { signInErrorCode } from '@/lib/sign-in-error';
-import { getAuthProviders, getCurrentUser } from '@/lib/server-session';
+import { getAuthProviders, getCurrentUser, isBillingEnabled } from '@/lib/server-session';
 
 interface SignInPageProps {
   params: Promise<{ locale: string }>;
@@ -16,12 +16,20 @@ export default async function SignInPage({ params, searchParams }: SignInPagePro
   const locale = requireLocale((await params).locale);
   setRequestLocale(locale);
   if (await getCurrentUser()) return redirect({ href: '/', locale });
-  const [providers, { error }] = await Promise.all([getAuthProviders(), searchParams]);
+  const [providers, billingEnabled, { error }] = await Promise.all([
+    getAuthProviders(),
+    isBillingEnabled(),
+    searchParams,
+  ]);
 
   return (
     <AuthCard>
       <AttributionCapture />
-      <SignInForm providers={providers} initialError={signInErrorCode(error)} />
+      <SignInForm
+        providers={providers}
+        initialError={signInErrorCode(error)}
+        billingEnabled={billingEnabled}
+      />
     </AuthCard>
   );
 }

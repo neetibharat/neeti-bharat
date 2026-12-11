@@ -2,6 +2,7 @@ export * from './activity.js';
 export * from './ai.js';
 export * from './api-keys.js';
 export * from './attribution.js';
+export * from './billing.js';
 export * from './auth.js';
 export * from './breaches.js';
 export * from './company-logo.js';

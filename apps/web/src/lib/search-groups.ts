@@ -1,4 +1,4 @@
-import type { SearchHit, SearchKind } from '@neeti-bharat/shared';
+import type { PlanFeature, SearchHit, SearchKind } from '@neeti-bharat/shared';
 import type { Icon } from '@tabler/icons-react';
 import {
   SEARCH_ICONS,
@@ -29,6 +29,8 @@ export interface SearchWho {
   canEdit: boolean;
   /** The install has an AI service, so its page can be found. */
   aiOn?: boolean;
+  /** Whether the organisation's plan unlocks a feature. Left out, everything is open. */
+  hasFeature?: (feature: PlanFeature) => boolean;
 }
 
 /** Looks up words: `t` for the search's own, `tNav` for the names of pages. */
@@ -40,7 +42,7 @@ export interface SearchWords {
 const matches = (text: string, needle: string) => text.toLowerCase().includes(needle);
 
 export function pageItems(needle: string, who: SearchWho, words: SearchWords): SearchItem[] {
-  return searchablePages(who.isAdmin, who.aiOn)
+  return searchablePages(who.isAdmin, who.aiOn, who.hasFeature)
     .map((page) => ({ ...page, title: words.tNav(page.id) }))
     .filter((page) => matches(page.title, needle))
     .map((page) => ({
@@ -53,7 +55,7 @@ export function pageItems(needle: string, who: SearchWho, words: SearchWords): S
 }
 
 export function actionItems(needle: string, who: SearchWho, words: SearchWords): SearchItem[] {
-  return quickActionsFor(who.canEdit, who.isAdmin)
+  return quickActionsFor(who.canEdit, who.isAdmin, who.hasFeature)
     .map((action) => ({ ...action, title: words.t(`actions.${action.id}`) }))
     .filter((action) => matches(action.title, needle))
     .map((action) => ({
@@ -68,6 +70,7 @@ export function actionItems(needle: string, who: SearchWho, words: SearchWords):
 export function recordItems(hits: SearchHit[], who: SearchWho, words: SearchWords): SearchItem[] {
   return hits
     .filter((hit) => hit.kind !== 'person' || who.isAdmin)
+    .filter((hit) => hit.kind !== 'breach' || !who.hasFeature || who.hasFeature('breach_workflow'))
     .map((hit) => ({
       key: `${hit.kind}:${hit.id}`,
       href: searchHref(hit),

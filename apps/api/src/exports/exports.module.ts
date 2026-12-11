@@ -1,3 +1,4 @@
+import { BillingModule } from '../billing/billing.module';
 import { Module } from '@nestjs/common';
 import { ActivityModule } from '../activity/activity.module';
 import { StorageModule } from '../core/storage/storage.module';
@@ -9,7 +10,7 @@ import { EvidencePackService } from './services/evidence-pack.service';
 import { ExportService } from './services/export.service';
 
 @Module({
-  imports: [ActivityModule, FrameworksModule, StorageModule],
+  imports: [ActivityModule, BillingModule, FrameworksModule, StorageModule],
   controllers: [ExportsController],
   providers: [ExportService, AuditPackService, EvidencePackService, ExportRepository],
 })

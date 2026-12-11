@@ -13,6 +13,7 @@ export const TAG_TYPES = [
   'CompanyLogo',
   'Readiness',
   'ApiKey',
+  'Billing',
   'Connection',
   'Vendor',
   'Training',
@@ -61,6 +62,8 @@ export const CHANGES = {
   readiness: ['Readiness', 'Activity'],
   // Keys show on the API keys page only.
   apiKey: ['ApiKey', 'Activity'],
+  // The plan shows on Billing settings, the locked screen and the banner; a change is in the activity log.
+  billing: ['Billing', 'Activity'],
   // Connections and their runs show on the Connections page only.
   connection: ['Connection', 'Activity'],
   // A vendor shows on the Vendors page only.

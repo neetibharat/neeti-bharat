@@ -8,6 +8,7 @@ import { Button } from '@/components/base/button/button';
 import { Input } from '@/components/base/input/input';
 import { Link } from '@/i18n/navigation';
 import { rememberOrganization } from '@/lib/active-organization';
+import { isApiError } from '@/lib/api/base-api';
 import { useCreateOrganizationMutation } from '@/lib/api/organizations-api';
 import { useErrorMessage } from '@/lib/hooks/use-error-message';
 import { openApp } from '@/lib/open-app';
@@ -25,14 +26,31 @@ function useCreateOrganization() {
     openApp(locale);
   }
 
-  return { submit, isLoading, problem: error ? errorMessage(error) : null };
+  const needsPlan = isApiError(error) && error.code === 'SUBSCRIPTION_REQUIRED';
+  return { submit, isLoading, needsPlan, problem: error ? errorMessage(error) : null };
+}
+
+/** Why it failed. Someone with no plan is shown where to get one. */
+function Problem({ message, needsPlan }: { message: string; needsPlan: boolean }) {
+  const t = useTranslations('organization.create');
+
+  return (
+    <Alert tone="error">
+      {message}{' '}
+      {needsPlan && (
+        <Link href="/subscribe" className="font-semibold underline">
+          {t('seePlans')}
+        </Link>
+      )}
+    </Alert>
+  );
 }
 
 /** Asks for the organisation's name, makes it, and moves into it. Anyone who already has one can go back. */
 export function CreateOrganizationForm({ canCancel }: { canCancel: boolean }) {
   const t = useTranslations('organization.create');
   const [name, setName] = useState('');
-  const { submit, isLoading, problem } = useCreateOrganization();
+  const { submit, isLoading, problem, needsPlan } = useCreateOrganization();
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -50,7 +68,7 @@ export function CreateOrganizationForm({ canCancel }: { canCancel: boolean }) {
         isRequired
         autoFocus
       />
-      {problem && <Alert tone="error">{problem}</Alert>}
+      {problem && <Problem message={problem} needsPlan={needsPlan} />}
       <div className="flex items-center gap-3">
         <Button
           type="submit"

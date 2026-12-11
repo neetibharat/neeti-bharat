@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { PlanFeature } from '@neeti-bharat/shared';
 import { describe, expect, it } from 'vitest';
 import en from '../../messages/en.json';
 import {
@@ -88,5 +89,22 @@ describe('visibleAreas', () => {
   it('keeps the other settings pages, and shows no settings to someone who is not an admin', () => {
     expect(ids({ isAdmin: true, aiOn: false })).toContain('apiKeys');
     expect(ids({ isAdmin: false, aiOn: true })).not.toContain('aiHelp');
+  });
+});
+
+describe('visibleAreas sections', () => {
+  const settings = (hasFeature: (feature: PlanFeature) => boolean, aiOn: boolean) =>
+    visibleAreas({ isAdmin: true, aiOn, hasFeature }).find((area) => area.id === 'settings')!;
+
+  it('leaves out a heading when every page under it is hidden', () => {
+    const area = settings(() => false, false);
+    expect(area.sections.map((section) => section.id)).not.toContain('developers');
+    expect(area.sections.every((section) => section.items.length > 0)).toBe(true);
+  });
+
+  it('keeps the heading while one page under it is shown', () => {
+    const area = settings(() => true, false);
+    const developers = area.sections.find((section) => section.id === 'developers');
+    expect(developers?.items.map((item) => item.id)).toEqual(['apiKeys']);
   });
 });

@@ -20,6 +20,7 @@ import {
 } from '@neeti-bharat/shared';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import { Roles } from '../../core/org/roles.decorator';
+import { BillingService } from '../../billing/services/billing.service';
 import { actorOf } from '../../core/common/actor';
 import {
   BodyFirstTransactionInterceptor,
@@ -57,7 +58,10 @@ const UPLOAD = {
 @ApiCookieAuth()
 @Controller('controls/:controlId/evidence')
 export class EvidenceController {
-  constructor(private readonly service: EvidenceService) {}
+  constructor(
+    private readonly service: EvidenceService,
+    private readonly billing: BillingService,
+  ) {}
 
   @Get()
   @Roles(['admin', 'member', 'auditor'])
@@ -87,12 +91,13 @@ export class EvidenceController {
   @ApiOperation({ summary: 'Attach a file as proof (admin and member)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: AddEvidenceFileDto })
-  addFile(
+  async addFile(
     @Param('controlId') controlId: string,
     @UploadedFile() file: Upload | undefined,
     @Body(new ZodValidationPipe(addEvidenceFileSchema)) body: AddEvidenceFileInput,
     @Session() session: UserSession,
   ): Promise<EvidenceResponse> {
+    await this.billing.assertStorageFree(file?.buffer.length ?? 0);
     return this.service.addFile(controlId, body, file, actorOf(session.user));
   }
 
