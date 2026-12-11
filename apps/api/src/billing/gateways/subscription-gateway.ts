@@ -82,6 +82,12 @@ export abstract class SubscriptionGateway {
   /** The provider's name as stored on every subscription, such as "razorpay". */
   abstract readonly provider: string;
 
+  /**
+   * Which of the provider's separate worlds the keys belong to, such as "test" or "live". Plans and subscriptions made
+   * in one do not exist in the other.
+   */
+  abstract readonly environment: string;
+
   /** False while the provider's keys are missing. Billing is off, and sign-in is free, until it is true. */
   abstract readonly configured: boolean;
 

@@ -59,6 +59,11 @@ describe('RazorpayGateway.parseWebhook', () => {
 });
 
 describe('RazorpayGateway', () => {
+  it('tells test keys from live ones, so plans made in one mode are not used in the other', () => {
+    expect(gateway().environment).toBe('test');
+    expect(gateway({ RAZORPAY_KEY_ID: 'rzp_live_abc' }).environment).toBe('live');
+  });
+
   it('is configured only with all three values', () => {
     expect(gateway().configured).toBe(true);
     expect(gateway({ RAZORPAY_WEBHOOK_SECRET: undefined }).configured).toBe(false);

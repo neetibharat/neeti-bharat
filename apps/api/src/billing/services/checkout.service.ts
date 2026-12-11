@@ -127,7 +127,13 @@ export class CheckoutService {
 
   /** The provider's id for the plan's current price. A provider cannot edit a plan, so a changed price gets a new one. */
   private async providerPlanFor(plan: BillingPlan): Promise<string> {
-    const price = `${this.gateway.provider}:${plan.amountMinor}:${plan.currency}:${plan.interval}`;
+    const price = [
+      this.gateway.provider,
+      this.gateway.environment,
+      plan.amountMinor,
+      plan.currency,
+      plan.interval,
+    ].join(':');
     if (plan.providerPlanId && plan.providerPlanFor === price) return plan.providerPlanId;
     const providerPlanId = await this.gateway.createPlan({
       name: plan.name,
