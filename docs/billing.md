@@ -1,6 +1,6 @@
 # Billing
 
-An install charges for access when Razorpay is set up (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`, all three). Without them nothing is charged and sign-in works as before. `OPEN_SIGNUP` should be off on a charging install.
+An install charges for access when Razorpay is set up (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`, all three). Without them nothing is charged and sign-in works as before. `OPEN_SIGNUP` is ignored on a charging install: a new account needs a paid plan or an invitation.
 
 ## How access works
 
