@@ -74,6 +74,13 @@ const aiFields = {
   ),
 };
 
+/** Razorpay, for paid subscriptions. All three set turns billing on: sign-in then needs a paid plan. None set leaves the install free. */
+const billingFields = {
+  RAZORPAY_KEY_ID: optionalText,
+  RAZORPAY_KEY_SECRET: optionalText,
+  RAZORPAY_WEBHOOK_SECRET: optionalText,
+};
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -97,6 +104,7 @@ const envSchema = z
     ...storageFields,
     ...secretsFields,
     ...aiFields,
+    ...billingFields,
   })
   .refine((env) => env.NODE_ENV !== 'production' || Boolean(env.SMTP_HOST), {
     message: 'SMTP_HOST is required in production, so sign-in links can be emailed',
@@ -143,6 +151,21 @@ const envSchema = z
     message: 'Use either Azure Blob Storage (AZURE_STORAGE_*) or S3 (STORAGE_BUCKET), not both',
     path: ['AZURE_STORAGE_ACCOUNT'],
   })
+  .refine(
+    (env) => {
+      const set = [
+        env.RAZORPAY_KEY_ID,
+        env.RAZORPAY_KEY_SECRET,
+        env.RAZORPAY_WEBHOOK_SECRET,
+      ].filter(Boolean).length;
+      return set === 0 || set === 3;
+    },
+    {
+      message:
+        'Set RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET together, or none of them',
+      path: ['RAZORPAY_KEY_ID'],
+    },
+  )
   .refine((env) => Boolean(env.AI_API_KEY) === Boolean(env.AI_PROVIDER), {
     message: 'Set both AI_PROVIDER and AI_API_KEY, or neither',
     path: ['AI_PROVIDER'],

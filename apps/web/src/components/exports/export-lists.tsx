@@ -15,6 +15,7 @@ import {
   type RangePresetOption,
 } from '@/components/base/date-range-picker/date-range-picker';
 import { RANGE_PRESETS, presetRange, rangeQuery } from '@/lib/export-range';
+import { useHasFeature } from '@/components/providers/user-provider';
 import { DownloadButton } from './download-button';
 
 function usePresets(): RangePresetOption[] {
@@ -26,6 +27,7 @@ function usePresets(): RangePresetOption[] {
 function DatasetRow({ dataset, range }: { dataset: ExportDataset; range: DayRange | null }) {
   const t = useTranslations('exports');
   const dated = isDatedDataset(dataset);
+  const allowed = useHasFeature('audit_export') || dataset !== 'activity';
 
   return (
     <li className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
@@ -44,6 +46,7 @@ function DatasetRow({ dataset, range }: { dataset: ExportDataset; range: DayRang
         label={t('lists.download')}
         color="secondary"
         size="sm"
+        isDisabled={!allowed}
       />
     </li>
   );

@@ -10,17 +10,31 @@ import { PersonForm } from './person-form';
 
 const EMPTY = { name: '', email: '', department: '', jobTitle: '', access: 'member' } as const;
 
-export function AddPersonButton() {
+export interface AddPersonButtonProps {
+  /** The plan has no member place left. */
+  isDisabled?: boolean;
+  /** Why the button is off. */
+  hint?: string;
+}
+
+export function AddPersonButton({ isDisabled, hint }: AddPersonButtonProps) {
   const t = useTranslations('people');
   const openFromLink = useOpenFromLink();
   return (
-    <Modal
-      defaultOpen={openFromLink}
-      trigger={<Button iconLeading={IconUserPlus}>{t('addPerson')}</Button>}
-      title={t('addPerson')}
-    >
-      {(close) => <AddPersonForm onDone={close} />}
-    </Modal>
+    <div className="flex flex-col items-end gap-1.5">
+      <Modal
+        defaultOpen={openFromLink && !isDisabled}
+        trigger={
+          <Button iconLeading={IconUserPlus} isDisabled={isDisabled}>
+            {t('addPerson')}
+          </Button>
+        }
+        title={t('addPerson')}
+      >
+        {(close) => <AddPersonForm onDone={close} />}
+      </Modal>
+      {hint && <p className="max-w-64 text-right text-caption text-fg-muted">{hint}</p>}
+    </div>
   );
 }
 

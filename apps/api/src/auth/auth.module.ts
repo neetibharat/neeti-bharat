@@ -19,7 +19,8 @@ import { RequestAccessGuard } from './services/request-access.guard';
       // that order, so nothing depends on which module is listed first. The library reads this switch here, not from
       // what the factory returns.
       disableGlobalAuthGuard: true,
-      useFactory: (auth: Auth) => ({ auth }),
+      // The payment provider signs the exact bytes it sends, so its webhook needs them.
+      useFactory: (auth: Auth) => ({ auth, bodyParser: { rawBody: true } }),
     }),
     AuthInstanceModule,
     AccessModule,

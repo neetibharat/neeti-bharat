@@ -4,8 +4,8 @@ import { ActivityService } from '../../activity/services/activity.service';
 import { runInOrganization } from '../../core/org/org-context';
 import { FrameworkSeedService } from '../../frameworks/services/framework-seed.service';
 import { OrganizationRepository } from '../../organizations/repositories/organization.repository';
-import { OrganizationsService } from '../../organizations/services/organizations.service';
 import { PeopleService } from '../../people/services/people.service';
+import { OrganizationAdmissionService } from './organization-admission.service';
 
 export interface Founder {
   id: string;
@@ -18,15 +18,16 @@ export interface Founder {
 export class OrganizationSetupService {
   constructor(
     private readonly organizations: OrganizationRepository,
-    private readonly limits: OrganizationsService,
+    private readonly admission: OrganizationAdmissionService,
     private readonly seed: FrameworkSeedService,
     private readonly people: PeopleService,
     private readonly activity: ActivityService,
   ) {}
 
   async create(name: string, founder: Founder): Promise<OrganizationSummary> {
-    await this.limits.assertMayCreate(founder.id);
+    await this.admission.assertMayCreate(founder.id, founder.email);
     const organization = await this.organizations.createWithAdmin(name, founder.id);
+    await this.admission.claimSubscription(founder.email, organization.id);
     await runInOrganization(organization.id, async () => {
       await this.seed.seed();
       await this.people.ensureForAccount({ email: founder.email, name: founder.name });

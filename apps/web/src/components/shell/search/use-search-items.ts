@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { useFeatureCheck } from '@/components/providers/user-provider';
 import { useGetAiSettingsQuery } from '@/lib/api/ai-api';
 import { useSearchQuery } from '@/lib/api/search-api';
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value';
@@ -22,18 +23,19 @@ export function useSearchItems(query: string, who: SearchWho) {
   );
   const { data: ai } = useGetAiSettingsQuery();
   const aiOn = Boolean(ai?.provider);
+  const hasFeature = useFeatureCheck();
   const hits = active ? data?.hits : undefined;
 
   const groups = useMemo(
     () =>
       buildGroups({
         needle: query.trim().toLowerCase(),
-        who: { isAdmin: who.isAdmin, canEdit: who.canEdit, aiOn },
+        who: { isAdmin: who.isAdmin, canEdit: who.canEdit, aiOn, hasFeature },
         words: { t: (key) => t(key as never), tNav: (key) => tNav(key as never) },
         hits: hits ?? [],
         recent,
       }),
-    [query, who.isAdmin, who.canEdit, aiOn, hits, recent, t, tNav],
+    [query, who.isAdmin, who.canEdit, aiOn, hasFeature, hits, recent, t, tNav],
   );
 
   const remember = (item: SearchItem) => {

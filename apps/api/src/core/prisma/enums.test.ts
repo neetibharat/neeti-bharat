@@ -1,5 +1,7 @@
 import {
   APP_ROLES,
+  BILLING_INTERVALS,
+  SUBSCRIPTION_STATUSES,
   BREACH_STEPS,
   EVIDENCE_KINDS,
   EVIDENCE_STATUSES,
@@ -23,6 +25,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   AppRole,
+  BillingInterval,
   BreachStep,
   EvidenceKind,
   EvidenceStatus,
@@ -37,6 +40,7 @@ import {
   RequestStatus,
   RequestType,
   RequirementCondition,
+  SubscriptionStatus,
   TaskOutcome,
   VendorCategory,
   VendorLocation,
@@ -67,6 +71,8 @@ describe('database enums match packages/shared', () => {
     ['VendorLocation', VendorLocation, VENDOR_LOCATIONS],
     ['VendorStatus', VendorStatus, VENDOR_STATUSES],
     ['VendorTreatment', VendorTreatment, VENDOR_TREATMENTS],
+    ['SubscriptionStatus', SubscriptionStatus, SUBSCRIPTION_STATUSES],
+    ['BillingInterval', BillingInterval, BILLING_INTERVALS],
   ])('%s', (_name, prismaEnum, shared) => {
     expect(Object.values(prismaEnum)).toEqual([...shared]);
   });

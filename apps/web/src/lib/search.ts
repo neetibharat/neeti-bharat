@@ -11,7 +11,7 @@ import {
   IconUsers,
   type Icon,
 } from '@tabler/icons-react';
-import { visibleAreas, type NavItemId } from './navigation';
+import { visibleAreas, type NavFeatures, type NavItemId } from './navigation';
 
 /** The page a found record opens on. A rule and a control open the rule they sit under. */
 const HREFS: Record<SearchKind, (hit: SearchHit) => string> = {
@@ -46,9 +46,13 @@ export interface PageTarget {
 }
 
 /** Every page that is live and open to this person, once each. */
-export function searchablePages(isAdmin: boolean, aiOn = false): PageTarget[] {
+export function searchablePages(
+  isAdmin: boolean,
+  aiOn = false,
+  hasFeature?: NavFeatures['hasFeature'],
+): PageTarget[] {
   const seen = new Set<string>();
-  return visibleAreas({ isAdmin, aiOn })
+  return visibleAreas({ isAdmin, aiOn, hasFeature })
     .flatMap((area) => area.sections.flatMap((section) => section.items))
     .filter((item) => item.status === 'live' && !seen.has(item.id) && seen.add(item.id))
     .map(({ id, href, icon }) => ({ id, href, icon }));
@@ -73,9 +77,17 @@ export const QUICK_ACTIONS: QuickAction[] = [
 ];
 
 /** The quick actions this person may use. An auditor only reads, so has none. */
-export function quickActionsFor(canEdit: boolean, isAdmin: boolean): QuickAction[] {
+export function quickActionsFor(
+  canEdit: boolean,
+  isAdmin: boolean,
+  hasFeature?: NavFeatures['hasFeature'],
+): QuickAction[] {
   if (!canEdit) return [];
-  return QUICK_ACTIONS.filter((action) => !action.adminOnly || isAdmin);
+  return QUICK_ACTIONS.filter(
+    (action) =>
+      (!action.adminOnly || isAdmin) &&
+      (action.id !== 'breach' || !hasFeature || hasFeature('breach_workflow')),
+  );
 }
 
 /** What the search remembers of a result opened before. The words and icon are worked out again from the key. */

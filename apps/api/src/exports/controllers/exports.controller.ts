@@ -2,10 +2,11 @@ import { Controller, Get, HttpStatus, Param, Query, Res, StreamableFile } from '
 import { ApiCookieAuth, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { EXPORT_DATASETS, type ExportDataset } from '@neeti-bharat/shared';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
-import { Roles } from '../../core/org/roles.decorator';
+import { RequiresFeature, Roles } from '../../core/org/roles.decorator';
 import type { Response } from 'express';
 import { actorOf } from '../../core/common/actor';
 import { AppException } from '../../core/common/app.exception';
+import { BillingService } from '../../billing/services/billing.service';
 import { ZodValidationPipe } from '../../core/common/zod-validation.pipe';
 import { attachmentDisposition } from '../../core/storage/content-disposition';
 import { exportRangeSchema, type ExportRange } from '../dto/export-range.dto';
@@ -26,6 +27,7 @@ export class ExportsController {
     private readonly exports: ExportService,
     private readonly pack: AuditPackService,
     private readonly evidencePack: EvidencePackService,
+    private readonly billing: BillingService,
   ) {}
 
   @Get('csv/:dataset')
@@ -44,6 +46,8 @@ export class ExportsController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
     if (!isDataset(dataset)) throw new AppException('NOT_FOUND', HttpStatus.NOT_FOUND);
+    // The activity log is the audit trail, so its export is the part that belongs to the audit-export feature.
+    if (dataset === 'activity') await this.billing.assertFeature('audit_export');
     const { fileName, body } = await this.exports.csv(dataset, actorOf(session.user), range);
     res.set({
       'Content-Type': 'text/csv; charset=utf-8',
@@ -55,6 +59,7 @@ export class ExportsController {
 
   @Get('audit-pack')
   @Roles(['admin', 'member', 'auditor'])
+  @RequiresFeature('audit_export')
   @ApiOperation({
     summary: 'Every list, the approved policy texts and the proof files, as one zip',
   })

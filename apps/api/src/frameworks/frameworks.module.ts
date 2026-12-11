@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ActivityModule } from '../activity/activity.module';
+import { BillingModule } from '../billing/billing.module';
 import { BreachesModule } from '../breaches/breaches.module';
 import { StorageModule } from '../core/storage/storage.module';
 import { OrganizationsModule } from '../organizations/organizations.module';
@@ -47,6 +48,7 @@ import { SystemProofService } from './services/system-proof.service';
 @Module({
   imports: [
     ActivityModule,
+    BillingModule,
     BreachesModule,
     VendorsModule,
     TrainingModule,
