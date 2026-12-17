@@ -1,16 +1,18 @@
 'use client';
 
-import type { BillingPlanSummary } from '@neeti-bharat/shared';
+import type { BillingOffer, BillingPlanSummary } from '@neeti-bharat/shared';
 import { IconBuilding, IconCheck, IconDatabase, IconUsers, type Icon } from '@tabler/icons-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { Radio, RadioGroup } from 'react-aria-components';
 import { Badge } from '@/components/base/badge/badge';
-import { formatPlanPrice } from '@/lib/billing';
+import { formatPlanPrice, withOffer } from '@/lib/billing';
 import { planLimitRows, type PlanLimitRow } from '@/lib/plan-card';
 import { cx } from '@/lib/utils/cx';
 
 export interface PlanPickerProps {
   plans: BillingPlanSummary[];
+  /** A discount on the first payment, shown on every plan. */
+  offer: BillingOffer | null;
   selectedKey: string | undefined;
   onSelect: (key: string) => void;
 }
@@ -21,20 +23,58 @@ const LIMIT_ICON: Record<PlanLimitRow['id'], Icon> = {
   storage: IconDatabase,
 };
 
-function PlanPrice({ plan }: { plan: BillingPlanSummary }) {
+function PlanPrice({ plan, offer }: { plan: BillingPlanSummary; offer: BillingOffer | null }) {
   const t = useTranslations('billing.plan');
   const locale = useLocale();
 
+  const discounted = withOffer(plan, offer);
+
   return (
     <div>
+      {offer && (
+        <p className="mb-1 flex items-center gap-2">
+          <span className="text-caption font-semibold tracking-wide text-fg-subtle uppercase">
+            {t('offerWas')}
+          </span>
+          <span className="text-body font-medium text-fg-subtle tabular-nums line-through">
+            {formatPlanPrice(plan, locale)}
+          </span>
+          <Badge color="danger">{t('offerOff', { percent: offer.percent })}</Badge>
+        </p>
+      )}
       <p className="text-hero font-medium tracking-tight text-fg tabular-nums">
-        {formatPlanPrice(plan, locale)}
+        {formatPlanPrice(discounted, locale)}
       </p>
       <p className="text-label text-fg-muted">
         {t(`interval.${plan.interval}`)}
         {plan.taxPercent > 0 && ` ${t('gst', { percent: plan.taxPercent })}`}
       </p>
+      {offer && (
+        <p className="mt-2 text-label text-fg-muted">
+          {t('offerThen', {
+            price: formatPlanPrice(plan, locale),
+            interval: t(`interval.${plan.interval}`),
+            saved: formatPlanPrice(
+              { ...plan, amountMinor: plan.amountMinor - discounted.amountMinor },
+              locale,
+            ),
+          })}
+        </p>
+      )}
     </div>
+  );
+}
+
+/** What the offer covers, so a buyer who pays another way is not surprised. */
+function OfferNote({ offer }: { offer: BillingOffer }) {
+  const t = useTranslations('billing.plan');
+  const format = useFormatter();
+  const date = offer.endsAt ? format.dateTime(new Date(offer.endsAt), { dateStyle: 'long' }) : null;
+
+  return (
+    <p className="text-label text-fg-muted">
+      {date ? t('offerNoteEnds', { date }) : t('offerNote')}
+    </p>
   );
 }
 
@@ -114,7 +154,7 @@ function ChoiceMark() {
   );
 }
 
-function PlanCard({ plan }: { plan: BillingPlanSummary }) {
+function PlanCard({ plan, offer }: { plan: BillingPlanSummary; offer: BillingOffer | null }) {
   const t = useTranslations('billing.plan');
 
   return (
@@ -135,7 +175,7 @@ function PlanCard({ plan }: { plan: BillingPlanSummary }) {
           <ChoiceMark />
         </span>
       </div>
-      <PlanPrice plan={plan} />
+      <PlanPrice plan={plan} offer={offer} />
       <hr className="border-line" />
       <PlanContents plan={plan} />
     </Radio>
@@ -143,19 +183,22 @@ function PlanCard({ plan }: { plan: BillingPlanSummary }) {
 }
 
 /** The plans on offer side by side; the buyer picks one. It is a radio group, so the arrow keys move between plans. */
-export function PlanPicker({ plans, selectedKey, onSelect }: PlanPickerProps) {
+export function PlanPicker({ plans, offer, selectedKey, onSelect }: PlanPickerProps) {
   const t = useTranslations('billing.plan');
 
   return (
-    <RadioGroup
-      aria-label={t('pickerLabel')}
-      value={selectedKey ?? null}
-      onChange={onSelect}
-      className="grid gap-4 lg:grid-cols-3"
-    >
-      {plans.map((plan) => (
-        <PlanCard key={plan.key} plan={plan} />
-      ))}
-    </RadioGroup>
+    <div className="flex flex-col gap-3">
+      <RadioGroup
+        aria-label={t('pickerLabel')}
+        value={selectedKey ?? null}
+        onChange={onSelect}
+        className="grid gap-4 lg:grid-cols-3"
+      >
+        {plans.map((plan) => (
+          <PlanCard key={plan.key} plan={plan} offer={offer} />
+        ))}
+      </RadioGroup>
+      {offer && <OfferNote offer={offer} />}
+    </div>
   );
 }

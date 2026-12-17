@@ -79,6 +79,24 @@ const billingFields = {
   RAZORPAY_KEY_ID: optionalText,
   RAZORPAY_KEY_SECRET: optionalText,
   RAZORPAY_WEBHOOK_SECRET: optionalText,
+  // A Razorpay offer (from the live or test dashboard, matching the keys) applied to every new subscription.
+  RAZORPAY_OFFER_ID: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .regex(/^offer_\w+$/)
+      .optional(),
+  ),
+  // What the offer takes off, in percent: Razorpay applies it, this is only what the buyer is shown.
+  RAZORPAY_OFFER_PERCENT: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.coerce.number().int().min(1).max(99).optional(),
+  ),
+  // When the offer stops being sent and shown. Razorpay ends it on its own date too: keep the two the same.
+  RAZORPAY_OFFER_ENDS_AT: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.iso.datetime({ offset: true }).optional(),
+  ),
 };
 
 const envSchema = z
@@ -166,6 +184,10 @@ const envSchema = z
       path: ['RAZORPAY_KEY_ID'],
     },
   )
+  .refine((env) => Boolean(env.RAZORPAY_OFFER_ID) === Boolean(env.RAZORPAY_OFFER_PERCENT), {
+    message: 'Set both RAZORPAY_OFFER_ID and RAZORPAY_OFFER_PERCENT, or neither',
+    path: ['RAZORPAY_OFFER_ID'],
+  })
   .refine((env) => Boolean(env.AI_API_KEY) === Boolean(env.AI_PROVIDER), {
     message: 'Set both AI_PROVIDER and AI_API_KEY, or neither',
     path: ['AI_PROVIDER'],

@@ -70,10 +70,16 @@ function AdminChoice({ email, name }: { email: string; name: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <PlanPicker plans={plans.plans} selectedKey={planKey} onSelect={setChosen} />
+      <PlanPicker
+        plans={plans.plans}
+        offer={plans.offer}
+        selectedKey={planKey}
+        onSelect={setChosen}
+      />
       {problem && <Alert tone="error">{problem}</Alert>}
       <PlanCheckoutBar
         plan={plans.plans.find((plan) => plan.key === planKey)}
+        offer={plans.offer}
         isLoading={isLoading}
         onPress={() => void pay()}
       />

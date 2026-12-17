@@ -6,7 +6,7 @@ import { InvalidWebhookSignatureError } from './subscription-gateway';
 import { RazorpayGateway } from './razorpay.gateway';
 
 const SECRET = 'whsec';
-const gateway = (values: Record<string, string | undefined> = {}) =>
+const gateway = (values: Record<string, string | number | undefined> = {}) =>
   new RazorpayGateway({
     get: (key: string) =>
       ({
@@ -16,6 +16,8 @@ const gateway = (values: Record<string, string | undefined> = {}) =>
         ...values,
       })[key],
   } as unknown as ConfigService<Env, true>);
+
+const OFFER = { RAZORPAY_OFFER_ID: 'offer_abc', RAZORPAY_OFFER_PERCENT: 50 };
 
 const body = (event: string) =>
   Buffer.from(
@@ -91,6 +93,42 @@ describe('RazorpayGateway', () => {
     });
     expect(calls[0]?.url).toBe('https://api.razorpay.com/v1/subscriptions');
     expect(calls[0]?.body).toMatchObject({ plan_id: 'plan_1', start_at: 1_790_000_000 });
+  });
+
+  it('links the configured offer to a new subscription, and sends none otherwise', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: { body: string }) => {
+        bodies.push(JSON.parse(init.body) as Record<string, unknown>);
+        return new Response(JSON.stringify({ id: 'sub_9' }), { status: 200 });
+      }),
+    );
+    const input = {
+      providerPlanId: 'plan_1',
+      interval: 'monthly' as const,
+      reference: 'ours',
+      firstChargeAt: null,
+      customer: { name: 'A', email: 'a@x.in' },
+    };
+    await gateway({ ...OFFER }).createSubscription(input);
+    await gateway().createSubscription(input);
+    await gateway({ ...OFFER, RAZORPAY_OFFER_ENDS_AT: '2020-01-01T00:00:00Z' }).createSubscription(
+      input,
+    );
+    expect(bodies[0]).toMatchObject({ offer_id: 'offer_abc' });
+    expect(bodies[1]).not.toHaveProperty('offer_id');
+    expect(bodies[2]).not.toHaveProperty('offer_id');
+  });
+
+  it('offers a discount until its end date, and not after', () => {
+    const ends = '2999-12-25T23:59:00Z';
+    expect(gateway().offer).toBeNull();
+    expect(gateway({ ...OFFER, RAZORPAY_OFFER_ENDS_AT: ends }).offer).toEqual({
+      percent: 50,
+      endsAt: new Date(ends),
+    });
+    expect(gateway({ ...OFFER, RAZORPAY_OFFER_ENDS_AT: '2020-01-01T00:00:00Z' }).offer).toBeNull();
   });
 
   it('reports a refusal as a gateway error', async () => {

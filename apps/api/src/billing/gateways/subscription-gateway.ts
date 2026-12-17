@@ -22,6 +22,13 @@ export interface GatewaySubscriptionInput {
   customer: { name: string; email: string };
 }
 
+/** A discount the provider applies to the first payment of a new subscription. */
+export interface GatewayOffer {
+  percent: number;
+  /** After this the offer is neither sent nor shown. Null means it has no end. */
+  endsAt: Date | null;
+}
+
 export interface GatewaySubscription {
   providerSubscriptionId: string;
   /** What the browser needs to open this provider's checkout. Only the matching web adapter reads it. */
@@ -90,6 +97,9 @@ export abstract class SubscriptionGateway {
 
   /** False while the provider's keys are missing. Billing is off, and sign-in is free, until it is true. */
   abstract readonly configured: boolean;
+
+  /** The discount a new subscription gets now, or null when there is none or it has ended. */
+  abstract readonly offer: GatewayOffer | null;
 
   /** Makes the provider's plan for a price and returns its id. Providers do not let a plan's price be edited. */
   abstract createPlan(input: GatewayPlanInput): Promise<string>;
