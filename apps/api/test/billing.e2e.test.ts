@@ -91,6 +91,7 @@ describe('paid access', () => {
     const { body } = await world.anonymous.get<BillingPlansResponse>('/v1/billing/plans');
     expect(body.enabled).toBe(true);
     expect(body.plans.map((plan) => plan.key)).toEqual(['starter', 'growth', 'scale']);
+    expect(body.offer).toBeNull();
   });
 
   it('refuses a plan that is not on sale, and a bad GST number', async () => {

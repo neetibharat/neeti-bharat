@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPlanPrice, isValidGstin, preselectedPlan } from './billing';
+import { formatPlanPrice, isValidGstin, preselectedPlan, withOffer } from './billing';
 
 const plan = (key: string) => ({
   key,
@@ -20,6 +20,11 @@ const plan = (key: string) => ({
 describe('billing helpers', () => {
   it('formats a price from the smallest unit', () => {
     expect(formatPlanPrice(plan('a'), 'en-IN')).toBe('₹5,999');
+  });
+
+  it('takes an offer off the price, and leaves it alone without one', () => {
+    expect(withOffer(plan('a'), { percent: 50, endsAt: null }).amountMinor).toBe(299950);
+    expect(withOffer(plan('a'), null).amountMinor).toBe(599900);
   });
 
   it('accepts an empty or well-formed GSTIN and refuses the rest', () => {

@@ -1,4 +1,4 @@
-import { GSTIN_PATTERN, type BillingPlanSummary } from '@neeti-bharat/shared';
+import { GSTIN_PATTERN, type BillingOffer, type BillingPlanSummary } from '@neeti-bharat/shared';
 
 /** A plan's price per period, in the plan's own currency. Amounts are held in the smallest unit. */
 export function formatPlanPrice(
@@ -10,6 +10,15 @@ export function formatPlanPrice(
     currency: plan.currency,
     maximumFractionDigits: plan.amountMinor % 100 === 0 ? 0 : 2,
   }).format(plan.amountMinor / 100);
+}
+
+/** The plan with an offer's percent taken off its price, for what the first payment costs. */
+export function withOffer<T extends Pick<BillingPlanSummary, 'amountMinor'>>(
+  plan: T,
+  offer: BillingOffer | null,
+): T {
+  if (!offer) return plan;
+  return { ...plan, amountMinor: Math.round((plan.amountMinor * (100 - offer.percent)) / 100) };
 }
 
 /** An empty GSTIN is fine: it is optional. Anything typed must have the shape of one. */

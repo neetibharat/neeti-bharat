@@ -49,9 +49,14 @@ export class BillingService {
   }
 
   async listPlans(): Promise<BillingPlansResponse> {
-    if (!this.enabled) return { enabled: false, plans: [] };
+    if (!this.enabled) return { enabled: false, plans: [], offer: null };
     const [plans, names] = await Promise.all([this.plans.listForSale(), this.plans.namesByKey()]);
-    return { enabled: true, plans: plans.map((plan) => toPlanSummary(plan, names)) };
+    const offer = this.gateway.offer;
+    return {
+      enabled: true,
+      plans: plans.map((plan) => toPlanSummary(plan, names)),
+      offer: offer && { percent: offer.percent, endsAt: offer.endsAt?.toISOString() ?? null },
+    };
   }
 
   /** Whether this person has paid for a plan that still works, which is what lets them sign in with no organisation yet. */

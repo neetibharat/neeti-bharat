@@ -8,6 +8,7 @@ import {
   SubscriptionGateway,
   type GatewayEvent,
   type GatewayInvoice,
+  type GatewayOffer,
   type GatewayEventType,
   type GatewayPlanInput,
   type GatewaySubscription,
@@ -101,12 +102,25 @@ export class RazorpayGateway extends SubscriptionGateway {
   private readonly keyId?: string;
   private readonly keySecret?: string;
   private readonly webhookSecret?: string;
+  private readonly offerId?: string;
+  private readonly offerPercent?: number;
+  private readonly offerEndsAt: Date | null;
 
   constructor(config: ConfigService<Env, true>) {
     super();
     this.keyId = config.get('RAZORPAY_KEY_ID', { infer: true });
     this.keySecret = config.get('RAZORPAY_KEY_SECRET', { infer: true });
     this.webhookSecret = config.get('RAZORPAY_WEBHOOK_SECRET', { infer: true });
+    this.offerId = config.get('RAZORPAY_OFFER_ID', { infer: true });
+    this.offerPercent = config.get('RAZORPAY_OFFER_PERCENT', { infer: true });
+    const endsAt = config.get('RAZORPAY_OFFER_ENDS_AT', { infer: true });
+    this.offerEndsAt = endsAt ? new Date(endsAt) : null;
+  }
+
+  get offer(): GatewayOffer | null {
+    if (!this.offerId || !this.offerPercent) return null;
+    if (this.offerEndsAt && this.offerEndsAt.getTime() <= Date.now()) return null;
+    return { percent: this.offerPercent, endsAt: this.offerEndsAt };
   }
 
   get environment(): string {
@@ -132,6 +146,7 @@ export class RazorpayGateway extends SubscriptionGateway {
       total_count: CHARGES[input.interval],
       quantity: 1,
       customer_notify: 1,
+      ...(this.offer && { offer_id: this.offerId }),
       ...(input.firstChargeAt && { start_at: Math.floor(input.firstChargeAt.getTime() / 1000) }),
       notes: { reference: input.reference, email: input.customer.email },
     });

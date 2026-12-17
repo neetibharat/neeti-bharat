@@ -47,10 +47,18 @@ export interface BillingPlanSummary {
   highlights: string[];
 }
 
+/** A discount on the first payment of a new subscription, for every plan. */
+export interface BillingOffer {
+  percent: number;
+  /** Null means the offer has no end. */
+  endsAt: string | null;
+}
+
 /** `GET /v1/billing/plans`. `enabled` is false on an install that does not charge, such as a private one. */
 export interface BillingPlansResponse {
   enabled: boolean;
   plans: BillingPlanSummary[];
+  offer: BillingOffer | null;
 }
 
 /** `POST /v1/billing/checkout`: a buyer who has no account yet. */

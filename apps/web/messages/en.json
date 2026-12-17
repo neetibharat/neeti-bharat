@@ -4222,7 +4222,13 @@
       "selected": "{plan} is selected.",
       "chooseOne": "Choose a plan to continue.",
       "continue": "Continue to payment",
-      "continueWith": "Continue with {plan} · {price} {interval}"
+      "continueWith": "Continue with {plan} · {price} {interval}",
+      "continueWithOffer": "Continue with {plan} · {price} for the first payment",
+      "offerWas": "Was",
+      "offerOff": "−{percent}%",
+      "offerThen": "First payment only, then {price} {interval}. You save {saved}.",
+      "offerNote": "The offer applies to the first payment, when you pay by card.",
+      "offerNoteEnds": "The offer applies to the first payment, when you pay by card. It ends on {date}."
     },
     "subscribe": {
       "title": "Choose your plan",

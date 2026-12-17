@@ -1,6 +1,10 @@
 'use client';
 
-import { BILLING_NAME_MAX_LENGTH, type BillingPlanSummary } from '@neeti-bharat/shared';
+import {
+  BILLING_NAME_MAX_LENGTH,
+  type BillingOffer,
+  type BillingPlanSummary,
+} from '@neeti-bharat/shared';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/base/alert/alert';
@@ -61,6 +65,7 @@ interface BuyerFormProps {
   canSubmit: boolean;
   /** The plan chosen, so the button can name it and its price. */
   plan: BillingPlanSummary | undefined;
+  offer: BillingOffer | null;
 }
 
 function IdentityFields({ buyer, onChange }: Pick<BuyerFormProps, 'buyer' | 'onChange'>) {
@@ -113,8 +118,16 @@ function InvoiceFields({ buyer, onChange }: Pick<BuyerFormProps, 'buyer' | 'onCh
   );
 }
 
-function BuyerForm({ buyer, onChange, onSubmit, isLoading, canSubmit, plan }: BuyerFormProps) {
-  const label = useContinueLabel(plan);
+function BuyerForm({
+  buyer,
+  onChange,
+  onSubmit,
+  isLoading,
+  canSubmit,
+  plan,
+  offer,
+}: BuyerFormProps) {
+  const label = useContinueLabel(plan, offer);
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
@@ -129,7 +142,13 @@ function BuyerForm({ buyer, onChange, onSubmit, isLoading, canSubmit, plan }: Bu
   );
 }
 
-function Purchase({ plans, initialPlan }: { plans: BillingPlanSummary[]; initialPlan?: string }) {
+interface PurchaseProps {
+  plans: BillingPlanSummary[];
+  offer: BillingOffer | null;
+  initialPlan?: string;
+}
+
+function Purchase({ plans, offer, initialPlan }: PurchaseProps) {
   const t = useTranslations('billing.subscribe');
   const [chosen, setChosen] = useState(initialPlan);
   const [buyer, setBuyer] = useState(EMPTY_BUYER);
@@ -149,7 +168,7 @@ function Purchase({ plans, initialPlan }: { plans: BillingPlanSummary[]; initial
 
   return (
     <div className="flex flex-col gap-8">
-      <PlanPicker plans={plans} selectedKey={planKey} onSelect={setChosen} />
+      <PlanPicker plans={plans} offer={offer} selectedKey={planKey} onSelect={setChosen} />
       <BuyerForm
         buyer={buyer}
         onChange={(change) => setBuyer({ ...buyer, ...change })}
@@ -157,6 +176,7 @@ function Purchase({ plans, initialPlan }: { plans: BillingPlanSummary[]; initial
         isLoading={isLoading}
         canSubmit={canSubmit}
         plan={plans.find((plan) => plan.key === planKey)}
+        offer={offer}
       />
       {problem && <Alert tone="error">{problem}</Alert>}
       <p className="text-label text-fg-muted">
@@ -178,5 +198,5 @@ export function SubscribePage({ initialPlan }: { initialPlan?: string }) {
   if (error) return <Alert tone="error">{errorMessage(error)}</Alert>;
   if (!data) return <Loading />;
   if (!data.enabled || data.plans.length === 0) return <Alert>{t('notAvailable')}</Alert>;
-  return <Purchase plans={data.plans} initialPlan={initialPlan} />;
+  return <Purchase plans={data.plans} offer={data.offer} initialPlan={initialPlan} />;
 }
