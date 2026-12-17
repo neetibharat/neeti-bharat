@@ -25,9 +25,9 @@ export class OrganizationSetupService {
   ) {}
 
   async create(name: string, founder: Founder): Promise<OrganizationSummary> {
-    await this.admission.assertMayCreate(founder.id, founder.email);
+    await this.admission.assertMayCreate(founder);
     const organization = await this.organizations.createWithAdmin(name, founder.id);
-    await this.admission.claimSubscription(founder.email, organization.id);
+    await this.admission.claimSubscription(founder, organization.id);
     await runInOrganization(organization.id, async () => {
       await this.seed.seed();
       await this.people.ensureForAccount({ email: founder.email, name: founder.name });

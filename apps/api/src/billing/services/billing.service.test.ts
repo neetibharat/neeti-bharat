@@ -23,6 +23,8 @@ const row = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+const PERSON = { id: 'u1', email: 'a@x.in' };
+
 function build({
   enabled = true,
   rows = [row()] as unknown[],
@@ -36,6 +38,7 @@ function build({
   const subscriptions = {
     forOrganization: vi.fn().mockResolvedValue(rows[0] ?? null),
     findBoughtBy: vi.fn().mockResolvedValue(bought),
+    findUsableBy: vi.fn().mockResolvedValue(bought),
     attachToOrganization: vi.fn().mockResolvedValue(undefined),
     organizationIds: vi.fn().mockResolvedValue(['o1', 'o2']),
     update: vi.fn().mockResolvedValue(undefined),
@@ -150,22 +153,22 @@ describe('BillingService organisations per plan', () => {
     });
 
   it('refuses a new organisation to someone who has bought nothing', async () => {
-    await expect(build().service.assertMayCreateOrganization('a@x.in')).rejects.toMatchObject({
+    await expect(build().service.assertMayCreateOrganization(PERSON)).rejects.toMatchObject({
       code: 'SUBSCRIPTION_REQUIRED',
     });
   });
 
   it('refuses one when every plan they bought already pays for as many as it allows', async () => {
     const full = build({ bought: [withPlan(3, 3)] });
-    await expect(full.service.assertMayCreateOrganization('a@x.in')).rejects.toMatchObject({
+    await expect(full.service.assertMayCreateOrganization(PERSON)).rejects.toMatchObject({
       code: 'ORGANIZATION_LIMIT',
       params: { limit: 3 },
     });
     await expect(
-      build({ bought: [withPlan(3, 2)] }).service.assertMayCreateOrganization('a@x.in'),
+      build({ bought: [withPlan(3, 2)] }).service.assertMayCreateOrganization(PERSON),
     ).resolves.toBeUndefined();
     await expect(
-      build({ bought: [withPlan(null, 40)] }).service.assertMayCreateOrganization('a@x.in'),
+      build({ bought: [withPlan(null, 40)] }).service.assertMayCreateOrganization(PERSON),
     ).resolves.toBeUndefined();
   });
 
@@ -176,8 +179,8 @@ describe('BillingService organisations per plan', () => {
         { ...withPlan(3, 1), id: 'roomy' },
       ],
     });
-    await service.claimFor('A@x.in', 'org-new');
-    expect(subscriptions.findBoughtBy).toHaveBeenCalledWith('a@x.in');
+    await service.claimFor({ id: 'u1', email: 'A@x.in' }, 'org-new');
+    expect(subscriptions.findUsableBy).toHaveBeenCalledWith({ id: 'u1', email: 'a@x.in' });
     expect(subscriptions.attachToOrganization).toHaveBeenCalledWith('org-new', 'roomy');
   });
 });
@@ -213,13 +216,9 @@ describe('BillingService.canCreateOrganization', () => {
         storageLimitMb: null,
       },
     });
-    expect(await build({ enabled: false }).service.canCreateOrganization('a@x.in')).toBe(true);
-    expect(await build().service.canCreateOrganization('a@x.in')).toBe(false);
-    expect(await build({ bought: [plan(3, 3)] }).service.canCreateOrganization('a@x.in')).toBe(
-      false,
-    );
-    expect(await build({ bought: [plan(3, 2)] }).service.canCreateOrganization('a@x.in')).toBe(
-      true,
-    );
+    expect(await build({ enabled: false }).service.canCreateOrganization(PERSON)).toBe(true);
+    expect(await build().service.canCreateOrganization(PERSON)).toBe(false);
+    expect(await build({ bought: [plan(3, 3)] }).service.canCreateOrganization(PERSON)).toBe(false);
+    expect(await build({ bought: [plan(3, 2)] }).service.canCreateOrganization(PERSON)).toBe(true);
   });
 });
