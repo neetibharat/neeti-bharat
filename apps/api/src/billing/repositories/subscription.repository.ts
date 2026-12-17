@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { SubscriptionStatus } from '@neeti-bharat/shared';
-import type { BillingPlan, Subscription } from '../../generated/prisma/client';
+import type { BillingPlan, Prisma, Subscription } from '../../generated/prisma/client';
 import { PrismaService } from '../../core/prisma/prisma.service';
 
 export type SubscriptionWithPlan = Subscription & { plan: BillingPlan };
@@ -109,12 +109,26 @@ export class SubscriptionRepository {
   }
 
   /** Every subscription this person bought that could still be paying, oldest first, with what each already covers. */
-  async findBoughtBy(email: string): Promise<SubscriptionWithUse[]> {
-    const rows = await this.prisma.db.subscription.findMany({
-      where: {
-        buyerEmail: email,
-        status: { in: ['trialing', 'active', 'past_due', 'cancelled'] },
+  findBoughtBy(email: string): Promise<SubscriptionWithUse[]> {
+    return this.findPaying({ buyerEmail: email });
+  }
+
+  /** The ones they bought, plus the ones paying for an open organisation they are an admin of: where they may start another organisation. */
+  findUsableBy(person: { id: string; email: string }): Promise<SubscriptionWithUse[]> {
+    const adminsIt = {
+      organizations: {
+        some: {
+          closedAt: null,
+          memberships: { some: { userId: person.id, role: 'admin' as const, disabledAt: null } },
+        },
       },
+    };
+    return this.findPaying({ OR: [{ buyerEmail: person.email }, adminsIt] });
+  }
+
+  private async findPaying(who: Prisma.SubscriptionWhereInput): Promise<SubscriptionWithUse[]> {
+    const rows = await this.prisma.db.subscription.findMany({
+      where: { ...who, status: { in: ['trialing', 'active', 'past_due', 'cancelled'] } },
       include: { plan: true, _count: { select: OPEN_ORGANIZATIONS } },
       orderBy: { createdAt: 'asc' },
     });

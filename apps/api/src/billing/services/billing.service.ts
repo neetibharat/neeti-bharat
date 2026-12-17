@@ -25,6 +25,11 @@ const hasRoom = (subscription: SubscriptionWithUse): boolean =>
   subscription.plan.organizationLimit === null ||
   subscription.organizationCount < subscription.plan.organizationLimit;
 
+interface Person {
+  id: string;
+  email: string;
+}
+
 /** What the rest of the app asks about billing: who may get in, what an organisation may do, how many it may add. */
 @Injectable()
 export class BillingService {
@@ -55,14 +60,14 @@ export class BillingService {
   }
 
   /** Whether this person may start another organisation: always, where billing is off, since the install's own cap decides there. */
-  async canCreateOrganization(email: string): Promise<boolean> {
-    return !this.enabled || (await this.workingBoughtBy(email)).some(hasRoom);
+  async canCreateOrganization(person: Person): Promise<boolean> {
+    return !this.enabled || (await this.workingFor(person)).some(hasRoom);
   }
 
   /** Refuses a new organisation to someone with nothing paid to put it on, or whose plans are all full. */
-  async assertMayCreateOrganization(email: string): Promise<void> {
+  async assertMayCreateOrganization(person: Person): Promise<void> {
     if (!this.enabled) return;
-    const working = await this.workingBoughtBy(email);
+    const working = await this.workingFor(person);
     if (working.length === 0) {
       throw new AppException('SUBSCRIPTION_REQUIRED', HttpStatus.PAYMENT_REQUIRED);
     }
@@ -74,9 +79,9 @@ export class BillingService {
   }
 
   /** Puts a new organisation on the person's first paid subscription that has room for it. */
-  async claimFor(email: string, organizationId: string): Promise<void> {
+  async claimFor(person: Person, organizationId: string): Promise<void> {
     if (!this.enabled) return;
-    const subscription = (await this.workingBoughtBy(email)).find(hasRoom);
+    const subscription = (await this.workingFor(person)).find(hasRoom);
     if (!subscription) return;
     await this.subscriptions.attachToOrganization(organizationId, subscription.id);
     await this.recordStarted(organizationId, subscription);
@@ -230,6 +235,16 @@ export class BillingService {
     const now = new Date();
     const bought = await this.subscriptions.findBoughtBy(email.toLowerCase());
     return bought.filter((subscription) => isEntitled(subscription, now));
+  }
+
+  /** What a person may start an organisation on: what they bought, and what pays for an organisation they administer. */
+  private async workingFor(person: Person): Promise<SubscriptionWithUse[]> {
+    const now = new Date();
+    const usable = await this.subscriptions.findUsableBy({
+      id: person.id,
+      email: person.email.toLowerCase(),
+    });
+    return usable.filter((subscription) => isEntitled(subscription, now));
   }
 
   /** The organisations a plan's members and storage are shared across: all the ones its subscription pays for. */

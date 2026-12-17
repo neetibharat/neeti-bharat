@@ -306,22 +306,43 @@ describe('paid access', () => {
     expect(again.body).toMatchObject({ code: 'ALREADY_SUBSCRIBED' });
   });
 
+  it('lets an admin of a paid organisation start another on the same plan', async () => {
+    const carol = await world.app.signIn(BUYER);
+    await carol.post(
+      '/v1/people',
+      { name: 'Gina', email: 'gina@buyer.test', access: 'admin' },
+      world.org,
+    );
+    const gina = await world.app.signIn('gina@buyer.test');
+    expect(
+      (await gina.get<{ canCreateOrganization: boolean }>('/v1/me')).body.canCreateOrganization,
+    ).toBe(true);
+    const made = await gina.post<OrganizationSummary>('/v1/organizations', { name: 'Gina Co' });
+    expect(made.status).toBe(201);
+    const summary = await gina.get<BillingSummary>('/v1/billing', made.body.id);
+    expect(summary.body).toMatchObject({ state: 'active', plan: { key: 'growth' } });
+  });
+
   it('lets one subscription pay for as many organisations as its plan allows', async () => {
     const carol = await world.app.signIn(BUYER);
     const own = async (name: string) =>
       carol.post<OrganizationSummary>('/v1/organizations', { name });
-    expect((await own('Carol Two')).status).toBe(201);
+    // Carol Pvt Ltd and Gina Co already take two of the three.
+    const second = await own('Carol Two');
+    expect(second.status).toBe(201);
     const third = await own('Carol Three');
-    expect(third.status).toBe(201);
-    const fourth = await own('Carol Four');
-    expect(fourth.status).toBe(409);
-    expect(fourth.body).toMatchObject({ code: 'ORGANIZATION_LIMIT', params: { limit: 3 } });
+    expect(third.status).toBe(409);
+    expect(third.body).toMatchObject({ code: 'ORGANIZATION_LIMIT', params: { limit: 3 } });
 
-    // The answer follows what Carol bought, whichever organisation she is in.
+    // The answer follows the plan, whichever organisation they are in, and holds for an admin too.
     expect(
       (await carol.get<{ canCreateOrganization: boolean }>('/v1/me')).body.canCreateOrganization,
     ).toBe(false);
-    const summary = await carol.get<BillingSummary>('/v1/billing', third.body.id);
+    const gina = await world.app.signIn('gina@buyer.test');
+    expect(
+      (await gina.get<{ canCreateOrganization: boolean }>('/v1/me')).body.canCreateOrganization,
+    ).toBe(false);
+    const summary = await carol.get<BillingSummary>('/v1/billing', second.body.id);
     expect(summary.body).toMatchObject({ state: 'active', organizationsUsed: 3 });
   });
 });

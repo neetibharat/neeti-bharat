@@ -20,7 +20,7 @@ export class MeController {
   @ApiOperation({ summary: 'The signed-in person and the organisations they can open' })
   async me(@Session() { user }: UserSession): Promise<MeResponse> {
     const { organizations } = await this.organizations.listFor(user.id);
-    const canCreateOrganization = await this.billing.canCreateOrganization(user.email);
+    const canCreateOrganization = await this.billing.canCreateOrganization(user);
     return {
       id: user.id,
       name: user.name,
